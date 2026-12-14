@@ -3798,7 +3798,10 @@ body.home-intro.has-token .memory-stack .home-hero-slider:has(.home-hero-slider-
 #upload-modal :focus-visible { outline:2px solid #e6d4ff; outline-offset:2px }
 #upload-selection-feedback:empty { display:none }
 #upload-selection-feedback, #upload-status:not(:empty) { color:#ffbbce; margin:6px 0; font-size:14px; overflow-wrap:anywhere }
-#upload-preview .preview-unavailable img { color:#ffbbce; font:12px "Segoe UI",sans-serif; padding-top:36px }
+#upload-preview .preview-unavailable > span:first-child {
+    display:grid; place-items:end center; height:78px; white-space:normal;
+    color:#ffbbce; font:12px "Segoe UI",sans-serif;
+}
 #upload-modal .upload-modal-content .upload-modal-close { border-radius:50% !important; background:#ffffff0a !important }
 .upload-modal-active .ajs-dialog, #upload-modal .upload-progress-card {
     border-radius:18px !important;

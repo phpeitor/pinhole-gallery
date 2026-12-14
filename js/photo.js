@@ -1832,7 +1832,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         const data = await res.json();
         if (data.ok) {
           setUploadTokenState(true);
-          notifyUploadSuccess("Token validado. Ya puedes seleccionar las imágenes.");
           uploadTokenStatus.innerHTML = "";
           if (uploadTokenSection) uploadTokenSection.style.display = "none";
           if (uploadFormSection) uploadFormSection.style.display = "block";
@@ -2229,9 +2228,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       preview.innerHTML = "";
       const files = selectedUploadFiles;
       if (fileSummary) {
-        const totalMb = files.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024;
+        const bytes = files.reduce((sum, file) => sum + file.size, 0);
+        const size = bytes < 1048576
+          ? Math.ceil(bytes / 1024) + " KB"
+          : (bytes / 1048576).toFixed(1) + " MB";
         fileSummary.textContent = files.length
-          ? count + " de " + MAX_UPLOAD_FILES + " · " + totalMb.toFixed(1) + " MB"
+          ? count + " de " + MAX_UPLOAD_FILES + " · " + size
           : "Sin archivos seleccionados";
       }
       if (files.length === 0) return;
@@ -2245,7 +2247,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         img.onload = () => URL.revokeObjectURL(img.src);
         img.onerror = () => {
           URL.revokeObjectURL(img.src);
-          img.alt = "Sin vista previa";
+          const fallback = document.createElement("span");
+          fallback.textContent = "Sin vista previa";
+          img.replaceWith(fallback);
           item.classList.add("preview-unavailable");
         };
         const name = document.createElement("span");
