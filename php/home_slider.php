@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/gallery_media.php';
+require_once __DIR__ . '/media_paths.php';
 startAppSession();
 header('Content-Type: application/json; charset=utf-8');
 $appConfig = appConfig();
@@ -24,10 +25,12 @@ if (!$imgRoot || !is_dir($imgRoot)) {
 $limit = min($appConfig['gallery']['home_slider_limit'], max(1, (int)($_GET['limit'] ?? $appConfig['gallery']['home_slider_limit'])));
 $candidates = [];
 $allowed = ['jpg' => true, 'jpeg' => true, 'png' => true, 'webp' => true];
-$iterator = new RecursiveIteratorIterator(
+function sliderFiles(string $root): RecursiveIteratorIterator {
+  return new RecursiveIteratorIterator(
   new RecursiveCallbackFilterIterator(
-    new RecursiveDirectoryIterator($imgRoot, FilesystemIterator::SKIP_DOTS),
+    new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
     static function (SplFileInfo $current): bool {
+      if ($current->isLink()) return false;
       if ($current->isDir()) {
         $name = $current->getFilename();
         return $name !== '' && $name[0] !== '.';
@@ -36,9 +39,10 @@ $iterator = new RecursiveIteratorIterator(
       return true;
     }
   )
-);
+  );
+}
 
-foreach ($iterator as $file) {
+foreach (sliderFiles($imgRoot) as $file) {
   if (!$file instanceof SplFileInfo || !$file->isFile()) continue;
 
   $extension = strtolower($file->getExtension());
@@ -47,10 +51,27 @@ foreach ($iterator as $file) {
   $candidates[] = $file->getPathname();
 }
 
+$videoRoot = realpath(__DIR__ . '/../videos');
+if ($videoRoot && !is_link(__DIR__ . '/../videos')) {
+  foreach (sliderFiles($videoRoot) as $file) {
+    if ($file->isFile() && isset(VIDEO_TYPES[strtolower($file->getExtension())])) {
+      $candidates[] = $file->getPathname();
+    }
+  }
+}
 shuffle($candidates);
 
 $images = [];
 foreach ($candidates as $filePath) {
+  if (isset(VIDEO_TYPES[strtolower(pathinfo($filePath, PATHINFO_EXTENSION))])) {
+    $images[] = [
+      'type' => 'video',
+      'filename' => basename($filePath),
+      'url' => appEndpointUrl('media') . '?path=' . rawurlencode(galleryRelativePath($videoRoot, $filePath)),
+    ];
+    if (count($images) >= $limit) break;
+    continue;
+  }
   $size = @getimagesize($filePath);
   if (!$size) continue;
 

@@ -4,6 +4,7 @@ ErrorDocument 403 /403.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^(?:img|videos)(?:/|$) - [F,NC,L]
     RewriteBase /
     RewriteRule ^\.env - [F,NC,L]
 

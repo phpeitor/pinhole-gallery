@@ -1376,6 +1376,36 @@ body.theme-color-4 {
   text-wrap: balance;
 }
 
+body .pinhole-share .meks_ess.pinhole-rectangle a.meks_ess-item {
+  background: #30273f !important;
+  color: #ebdeff !important;
+  border-radius: 12px !important;
+  transition: background-color .18s, color .18s, transform .18s;
+}
+
+body .pinhole-share .meks_ess.pinhole-rectangle a.meks_ess-item::before {
+  color: inherit !important;
+  font-size: 17px;
+}
+
+body .pinhole-share .meks_ess.pinhole-rectangle a.meks_ess-item:is(:focus-visible, :active) {
+  background: var(--pixitor-lilac) !important;
+  color: #241637 !important;
+}
+
+@media (hover: hover) {
+  body .pinhole-share .meks_ess.pinhole-rectangle a.meks_ess-item:hover {
+    background: var(--pixitor-lilac) !important;
+    color: #241637 !important;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  body .pinhole-share .meks_ess a.meks_ess-item:hover {
+    transform: translateY(-2px);
+  }
+}
+
 .pinhole-share a:focus-visible {
   outline: 2px solid #a780ef;
   outline-offset: 3px;
@@ -2741,7 +2771,7 @@ body.show-interactive-background #interactive-background {
 }
 
 body.show-interactive-background #interactive-background canvas {
-    opacity: .045;
+    opacity: .075;
 }
 
 body.theme-default.show-interactive-background #interactive-background canvas {
@@ -3210,121 +3240,101 @@ body.home-intro.home-story-ready .home-story-nav:disabled { display: none; }
 
 @keyframes tokenSubmitSpin { to { transform: rotate(360deg); } }
 
-.token-unlock-loading {
+body.pinhole-unlocking { overflow: hidden !important; }
+body.pinhole-unlocking :is(.pinhole-sidebar, .pinhole-sidebar-overlay) {
+    display: none !important;
+}
+
+dialog.token-unlock-card {
     position: fixed;
-    z-index: 2147483000;
     inset: 0;
-    display: grid;
-    place-items: center;
+    margin: auto;
     box-sizing: border-box;
-    padding: 24px;
-    background: rgba(12, 11, 17, .82);
-    backdrop-filter: blur(8px);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity .24s ease, visibility .24s ease;
-}
-
-.token-unlock-loading.is-visible {
-    opacity: 1;
-    visibility: visible;
-}
-
-.token-unlock-card {
-    display: grid;
-    justify-items: center;
-    width: min(100%, 380px);
-    box-sizing: border-box;
-    padding: 34px 30px 28px;
-    border: 1px solid rgba(197, 168, 255, .3);
-    border-radius: 22px;
-    background: linear-gradient(145deg, #292536, #191721);
-    box-shadow: 0 24px 90px rgba(0, 0, 0, .48), 0 0 45px rgba(197, 168, 255, .1);
-    color: var(--pixitor-paper);
+    width: min(348px, calc(100% - 32px));
+    padding: clamp(24px, 5vh, 38px) 16px;
+    border: 1px solid #d5baff40;
+    border-radius: 26px;
+    background: radial-gradient(ellipse at top, #382a50, transparent 70%), #1e1929;
+    box-shadow: 0 24px 72px #0d081c66;
     text-align: center;
-    transform: translateY(12px) scale(.97);
-    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+    color: #fffaf2;
+    font-family: "Segoe UI", sans-serif;
 }
-
-.token-unlock-loading.is-visible .token-unlock-card {
-    transform: translateY(0) scale(1);
+.token-unlock-card::backdrop {
+    background: #100c1bd9;
+    backdrop-filter: blur(12px);
 }
-
-.token-unlock-emblem {
+.unlock-orbit {
     position: relative;
     display: grid;
-    width: 84px;
-    height: 84px;
     place-items: center;
-    margin-bottom: 20px;
-    border: 1px solid rgba(197, 168, 255, .3);
-    border-radius: 50%;
-    background: rgba(197, 168, 255, .1);
-    color: var(--pixitor-lilac);
-    font-size: 34px;
-    animation: tokenUnlockPulse 1.6s ease-in-out infinite;
+    width: clamp(104px, 24vh, 156px);
+    aspect-ratio: 1;
+    margin: 0 auto 22px;
+    color: #e3ccff;
+    background: radial-gradient(circle, #9e69f655, transparent 72%);
 }
-
-.token-unlock-emblem > span {
+.unlock-orbit::before {
+    content: "";
     position: absolute;
-    inset: -6px;
-    border: 2px solid transparent;
-    border-top-color: var(--pixitor-lilac);
-    border-right-color: rgba(197, 168, 255, .35);
+    inset: 0;
     border-radius: 50%;
-    animation: tokenUnlockSpin .9s linear infinite;
+    background: conic-gradient(from 90deg, #ba96ff25 36%, #ae77ff 80%, #fff1cb);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), black calc(100% - 2px));
 }
-
-.token-unlock-kicker {
-    margin: 0 0 8px;
-    color: var(--pixitor-lilac);
-    font: 700 10px/1.4 "Courier New", monospace;
-    letter-spacing: .16em;
+.unlock-orbit canvas { position: absolute; width: 100%; height: 100%; }
+.unlock-orbit i { font-size: 44px; transform: rotate(-10deg); }
+.unlock-orbit:has(canvas) i { display: none; }
+.unlock-orbit span { position: absolute; top: 4%; right: 5%; font-size: 24px; color: #ffebae; }
+.unlock-orbit span + span { top: 71%; left: 1%; right: auto; font-size: 17px; color: #d7bcff; }
+.unlock-counts {
+    min-height: 2em;
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font: 400 14px/1.5 "Segoe UI", sans-serif;
+    color: #cec0e4;
+}
+.unlock-counts span { white-space: nowrap; }
+.unlock-counts span + span { border-left: 1px solid #ffffff33; padding-left: 12px; }
+.unlock-counts b { font-variant-numeric: tabular-nums; color: #fffaf2; }
+.unlock-counts:empty::after { content: "Buscando álbumes…"; }
+.token-unlock-card button {
+    background: #c9aaff;
+    color: #21162e;
+    padding: 10px 16px;
+    margin-top: 12px;
+    border-radius: 12px;
 }
 
 .token-unlock-card h2 {
     margin: 0;
-    color: var(--pixitor-paper);
-    font-size: clamp(24px, 6vw, 30px);
-    line-height: 1.2;
+    color: inherit;
+    font: 700 clamp(23px, 6vw, 28px)/1.2 "Segoe UI", sans-serif;
+    letter-spacing: -.035em;
+    text-transform: none;
 }
-
-.token-unlock-message {
-    margin: 10px 0 22px;
-    color: #b7b1c4;
-    font-size: 14px;
-    line-height: 1.5;
+.token-unlock-card h2 span { color: #c9aaff; }
+.token-unlock-card p {
+    margin: 8px 0 0;
+    color: #d2c9df;
+    font: 400 15px/1.45 "Segoe UI", sans-serif;
 }
-
-.token-unlock-progress {
-    width: min(100%, 230px);
-    height: 4px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, .1);
+@media (prefers-reduced-motion: no-preference) {
+    .token-unlock-card[open] { animation: unlockEnter .32s cubic-bezier(.2,.8,.2,1); }
+    .unlock-orbit::before { animation: unlockSpin 1.05s linear infinite; }
+    .unlock-orbit i { animation: unlockFloat 1.2s ease-in-out infinite alternate; }
+    .unlock-orbit span { animation: unlockGlow .85s ease-in-out infinite alternate; }
+    .unlock-orbit span + span { animation-delay: -.6s; }
+    .unlock-counts span { animation: unlockEnter .4s ease-out both; }
 }
-
-.token-unlock-progress > span {
-    display: block;
-    width: 42%;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, var(--pixitor-lilac), #ff83a4);
-    animation: tokenUnlockProgress 1.25s ease-in-out infinite;
-}
-
-@keyframes tokenUnlockSpin { to { transform: rotate(360deg); } }
-@keyframes tokenUnlockPulse { 50% { box-shadow: 0 0 30px rgba(197, 168, 255, .25); transform: scale(1.04); } }
-@keyframes tokenUnlockProgress { 0% { transform: translateX(-115%); } 100% { transform: translateX(250%); } }
-
-@media (prefers-reduced-motion: reduce) {
-    .token-unlock-loading,
-    .token-unlock-card,
-    .token-unlock-emblem,
-    .token-unlock-emblem > span,
-    .token-unlock-progress > span { animation: none !important; transition: none !important; }
-    .token-unlock-loading.is-visible .token-unlock-card { transform: none; }
-}
+@keyframes unlockEnter { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes unlockSpin { to { transform: rotate(1turn); } }
+@keyframes unlockFloat { to { transform: translateY(-5px) rotate(8deg); } }
+@keyframes unlockGlow { to { transform: scale(.64); opacity: .55; } }
 
 body.pinhole-lock #text-3 .textwidget { text-align: center; }
 body.pinhole-lock:not(.pinhole-unlocking) .locked-icon-frame { animation: none; }
@@ -3684,7 +3694,7 @@ body.home-intro .memory-stack .home-hero-slider.is-guest-video {
 }
 body.home-intro .home-hero-visual, .memory-stack { grid-template-columns:minmax(0,1fr); min-width:0 }
 body.home-intro .home-welcome-kicker i { font-family:FontAwesome }
-body.home-intro.show-interactive-background #interactive-background canvas { opacity:.035 }
+body.home-intro.show-interactive-background #interactive-background canvas { opacity:.055 }
 
 .home-welcome #btn_token:disabled { opacity:.7; cursor:wait }
 body.home-intro .memory-stack .memory-play { font:700 16px Arial; padding:0; color:white; background:#21192eef; border-radius:50% }

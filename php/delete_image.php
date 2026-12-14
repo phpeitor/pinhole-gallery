@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/storage.php';
+require_once __DIR__ . '/media_paths.php';
 startAppSession();
 
 header('Content-Type: application/json; charset=utf-8');
@@ -29,7 +30,7 @@ if ($path === '' || str_contains($path, '..')) {
   exit;
 }
 
-$allowed = ['jpg', 'jpeg', 'png', 'webp'];
+$allowed = array_merge(['jpg', 'jpeg', 'png', 'webp'], array_keys(VIDEO_TYPES));
 $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 if (!in_array($extension, $allowed, true)) {
   http_response_code(403);
@@ -39,24 +40,29 @@ if (!in_array($extension, $allowed, true)) {
 
 $imgRoot = realpath(__DIR__ . '/../img');
 if ($imgRoot) $quotaLock = lockGalleryStorage($imgRoot);
-$targetPath = realpath(__DIR__ . '/../img/' . $path);
+$targetPath = privateMediaPath($path);
 
-if (!$imgRoot || !$targetPath || !is_file($targetPath) || !str_starts_with($targetPath, $imgRoot)) {
+if (!$imgRoot || !$targetPath || basename(dirname($targetPath)) === '.thumbs') {
   http_response_code(404);
-  echo json_encode(['ok' => false, 'error' => 'Imagen no encontrada']);
+  echo json_encode(['ok' => false, 'error' => 'Archivo no encontrado']);
   exit;
 }
 
 $folderPath = dirname($targetPath);
 $thumbDir = $folderPath . DIRECTORY_SEPARATOR . '.thumbs';
-$thumbName = sha1(basename($targetPath) . '|' . ((string)(@filemtime($targetPath) ?: 0)) . '|' . ((string)(@filesize($targetPath) ?: 0)) . '|640') . '.webp';
+$gallery = appConfig()['gallery'];
+$thumbName = sha1(implode('|', [basename($targetPath), filemtime($targetPath), filesize($targetPath), $gallery['thumb_width'], $gallery['thumb_quality']])) . '.webp';
 
 if (!@unlink($targetPath)) {
   http_response_code(500);
-  echo json_encode(['ok' => false, 'error' => 'No se pudo eliminar la imagen']);
+  echo json_encode(['ok' => false, 'error' => 'No se pudo eliminar el archivo']);
   exit;
 }
 
+if (isset(VIDEO_TYPES[$extension])) {
+  echo json_encode(['ok' => true]);
+  exit;
+}
 $thumbPath = $thumbDir . DIRECTORY_SEPARATOR . $thumbName;
 if (is_file($thumbPath)) {
   @unlink($thumbPath);

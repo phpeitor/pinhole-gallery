@@ -29,7 +29,7 @@ function isVisibleDir(string $path, string $name): bool {
 }
 
 $usage = [];
-$storage = storageSummary(galleryUsage($imgRoot, $usage));
+$storage = storageSummary(combinedUsage($imgRoot, $usage));
 
 function makeLabel(string $value): string {
   $label = str_replace(['-', '_'], ' ', $value);
@@ -79,6 +79,7 @@ function collectGalleryFolders(string $parentPath, string $parent, string $relat
       'bytes' => $usage[$childPath]['bytes'],
       'directBytes' => $usage[$childPath]['directBytes'],
       'directCount' => $imageCount,
+      'videoCount' => $usage[$childPath]['videoCount'] ?? 0,
       'imageCount' => $imageCount > 0
         ? $imageCount
         : array_sum(array_column($children, 'imageCount')),
@@ -130,6 +131,7 @@ foreach ($parentDirs as $parent) {
     'bytes' => $usage[$parentPath]['bytes'],
     'directBytes' => $usage[$parentPath]['directBytes'],
     'directCount' => $parentImageCount,
+    'videoCount' => $usage[$parentPath]['videoCount'] ?? 0,
     'id' => $directId,
     'folder' => $parentHasImages ? $parent : null,
     'parentFolder' => $parent,

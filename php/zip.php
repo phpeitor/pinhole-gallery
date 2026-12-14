@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/media_paths.php';
 startAppSession();
 
 if (
@@ -18,20 +19,19 @@ if ($folder === '' || str_contains($folder, '..')) {
   exit('Carpeta invalida');
 }
 
-$baseDir = realpath(__DIR__ . '/../img');
-$targetDir = $baseDir ? realpath($baseDir . DIRECTORY_SEPARATOR . $folder) : false;
-
-if (!$baseDir || !$targetDir || !is_dir($targetDir) || !str_starts_with($targetDir, $baseDir)) {
+$targetDir = mediaDirectory($folder);
+if (!$targetDir) {
   http_response_code(403);
   exit('Carpeta bloqueada');
 }
 
 $images = glob($targetDir . '/*.{jpg,JPG,jpeg,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: [];
+$images = array_merge($images, albumVideos($folder));
 natsort($images);
 
 if (count($images) === 0) {
   http_response_code(404);
-  exit('No hay imagenes');
+  exit('No hay archivos');
 }
 
 $safeName = preg_replace('/[^a-zA-Z0-9_-]+/', '-', basename($folder));
@@ -52,7 +52,7 @@ if ($zip->open($zipPath, ZipArchive::OVERWRITE) !== true) {
 }
 
 foreach ($images as $img) {
-  if (!is_file($img)) continue;
+  if (!is_file($img) || is_link($img)) continue;
   $extension = strtolower(pathinfo($img, PATHINFO_EXTENSION));
   $id = substr(hash('sha256', $folder . '|' . basename($img) . '|' . ((string)@filesize($img)) . '|' . ((string)@filemtime($img))), 0, 16);
   $zip->addFile($img, $id . '.' . $extension);

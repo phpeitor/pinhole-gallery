@@ -38,7 +38,7 @@ const CONFIG = {
   compressFactor: .02,
   stretchFactor: 1.1,
   mouseSize: 5000,
-  mouseStrength: 4,
+  mouseStrength: 22,
   contain: false,
   randomSolve: false,
   preset: ''
@@ -82,7 +82,9 @@ window.addEventListener('resize', () => {
 
 let rafID = 0, input, c, refreshGlyphs, runloop;
 const TARGET_FRAME_MS = 1000 / 30;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let lastFrameTime = 0;
+let elapsed = 0;
 
 function canAnimateBackground() {
   return document.visibilityState === 'visible'
@@ -100,6 +102,7 @@ function syncBackgroundAnimation() {
 }
 
 document.addEventListener('visibilitychange', syncBackgroundAnimation);
+reducedMotion.addEventListener('change', syncBackgroundAnimation);
 window.addEventListener('pageshow', syncBackgroundAnimation);
 const backgroundClassObserver = new MutationObserver(syncBackgroundAnimation);
 backgroundClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -174,6 +177,7 @@ function main() {
       const char = fullCode[charIndex] || ' ';
 
       const particle = new Particle({ x, y, pinned, id, char })
+      particle.windPhase = x / 210 + y / 145;
       particles.push(particle);
     }
   }
@@ -259,13 +263,16 @@ function main() {
   runloop = function (delta) {
     rafID = 0;
     if (!canAnimateBackground()) return;
-    rafID = requestAnimationFrame(runloop);
-    if (lastFrameTime && delta - lastFrameTime < TARGET_FRAME_MS) return;
+    if (!reducedMotion.matches) {
+      rafID = requestAnimationFrame(runloop);
+      if (lastFrameTime && delta - lastFrameTime < TARGET_FRAME_MS - 1) return;
+    }
 
     ctx.save();
     ctx.clearRect(0, 0, c.width, c.height); // device space; transform is identity here
 
     const frameDelta = lastFrameTime ? Math.min((delta - lastFrameTime) / TARGET_FRAME_MS, 2) : 1;
+    elapsed += frameDelta * TARGET_FRAME_MS / 1000;
     particles.forEach(p => p.update(frameDelta));
     lastFrameTime = delta;
 
@@ -302,6 +309,7 @@ class Input {
     this.mousePos.y = cssY - offsetY;
   }
   pointerdown(e) {
+    if (reducedMotion.matches || !e.isPrimary || e.button !== 0) return;
     this.setMouse(e);
 
     for (const p of this.particles) {
@@ -327,6 +335,7 @@ class Input {
     }, 1000)
   }
   pointermove(e) {
+    if (reducedMotion.matches || !e.isPrimary) return;
     this.setMouse(e);
 
     if (this.grabbedParticle) {
@@ -360,12 +369,16 @@ class Input {
     this.contextmenu = this.contextmenu.bind(this)
     document.addEventListener('pointerdown', this.pointerdown)
     document.addEventListener('pointerup', this.pointerup)
+    document.addEventListener('pointercancel', this.pointerup)
+    window.addEventListener('blur', this.pointerup)
     document.addEventListener('pointermove', this.pointermove)
     document.addEventListener('contextmenu', this.contextmenu)
   }
   unbind() {
     document.removeEventListener('pointerdown', this.pointerdown)
     document.removeEventListener('pointerup', this.pointerup)
+    document.removeEventListener('pointercancel', this.pointerup)
+    window.removeEventListener('blur', this.pointerup)
     document.removeEventListener('pointermove', this.pointermove)
     document.removeEventListener('contextmenu', this.contextmenu)
   }
@@ -450,6 +463,7 @@ class Particle {
   // Added 'char' to the constructor
   constructor({ x, y, pinned, id, char } = {}) {
     this.pos = new Vec2(x, y);
+    this.restX = x;
     this.oldPos = new Vec2(x, y);
     this.velocity = new Vec2()
     this.acceleration = new Vec2();
@@ -488,17 +502,20 @@ class Particle {
       (this.pos.y - this.oldPos.y) * CONFIG.damping
     );
 
-    this.oldPos.reset(...this.pos);
+    this.oldPos.reset(this.pos.x, this.pos.y);
 
     const dd = delta ** 2;
     this.gravityVec.reset(0, CONFIG.gravity / dd)
 
     this.applyForce(this.gravityVec)
 
-    this.pos.x += this.velocity.x + this.acceleration.x * dd;
+    // Una brisa recorre la malla y la devuelve a su zona tras arrastrarla.
+    const targetX = this.restX + 12 * Math.sin(elapsed * 1.25 - this.windPhase);
+    const wind = (targetX - this.pos.x) * .009 - this.velocity.x * .09;
+    this.pos.x += this.velocity.x + this.acceleration.x * dd + wind;
     this.pos.y += this.velocity.y + this.acceleration.y * dd;
 
-    this.acceleration.reset();
+    this.acceleration.zero();
   }
   applyForce(v) {
     this.acceleration.add(v);

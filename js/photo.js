@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const CHUNK = Number.isInteger(configuredPageSize) && configuredPageSize > 0
     ? Math.min(configuredPageSize, 50)
     : 12;
-  const UNLOCK_REDIRECT_DELAY = 1300;
   const API = {
     tokenValidate: "php/token_validate.php",
     checkToken: "php/check_token.php",
@@ -36,7 +35,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     : 20;
   const ALLOWED_UPLOAD_EXTENSIONS = Array.isArray(window.PIXITOR_CONFIG?.allowedUploadExtensions)
     ? window.PIXITOR_CONFIG.allowedUploadExtensions
-    : ["jpg", "jpeg", "png", "webp"];
+    : ["jpg", "jpeg", "png", "webp", "mp4", "webm"];
   const galleryContainer = document.querySelector(".pinhole-gallery");
   const titleEl = document.querySelector(".entry-title");
   const metaEl = document.querySelector(".entry-meta");
@@ -130,8 +129,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     const selector = `.switcher_items a[data-type='${type}']`;
     document.querySelectorAll(selector).forEach(item => {
       item.classList.toggle("active", item.dataset.id === themeId);
+      item.setAttribute("aria-pressed", String(item.dataset.id === themeId));
     });
   }
+
+  const appearance = document.getElementById("switcher_wrap");
+  const appearanceToggle = document.querySelector("#switcher_link a");
+  const appearanceClose = appearance.querySelector(".switcher_close");
+  const themeLabels = ["Claro", "Oscuro", "Violeta", "Atardecer", "Océano"];
+  appearance.querySelectorAll(".switcher_items a").forEach(item => {
+    item.setAttribute("role", "button");
+    if (item.dataset.type === "color") {
+      item.title = themeLabels[Number(item.dataset.id.split("-")[1]) || 0];
+    } else if (item.dataset.id === "default") item.title = "Predeterminada";
+    item.setAttribute("aria-label", item.title);
+    item.addEventListener("keydown", event => {
+      if (event.key === " ") { event.preventDefault(); item.click(); }
+    });
+  });
+  new MutationObserver(() => {
+    appearanceToggle.setAttribute("aria-expanded", String(!appearance.classList.contains("switcher_moved")));
+  }).observe(appearance, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("click", event => {
+    if (!appearance.classList.contains("switcher_moved") && !event.target.closest("#switcher_wrap, #switcher_link")) {
+      appearanceClose.click();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !appearance.classList.contains("switcher_moved")) {
+      appearanceClose.click();
+      appearanceToggle.focus();
+    }
+  });
 
   function restoreSwitcherPreference(type, storageKey, defaultId = "default") {
     const savedId = localStorage.getItem(storageKey) || defaultId;
@@ -202,7 +231,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const btnToken = document.getElementById("btn_token");
     const tokenStatus = document.getElementById("mce-responses");
 
-    if (!galleryTokenForm.closest(".home-hero")) document.body.classList.add("pinhole-sidebar-open");
     input?.classList.add("input-error");
     setGalleryTokenLoading(false, "Bloqueado");
     if (btnToken) btnToken.disabled = true;
@@ -234,7 +262,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   galleryTokenForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = galleryTokenInput;
-      const btnToken = galleryTokenButton;
       const tokenStatus = galleryTokenStatus;
       const token = input.value.trim();
       let keepLocked = false;
@@ -263,7 +290,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (data.ok) {
           keepUnlocking = true;
-          showUnlockedLockBeforeReload(btnToken);
+          await showAccessConfirmation();
         } else if (data.locked) {
           keepLocked = true;
           showGalleryTokenLock(data.retryAfter);
@@ -296,7 +323,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function lockGallery() {
     HAS_TOKEN = false;
     document.body.classList.remove("has-token");
-    document.body.classList.add("pinhole-lock", "pinhole-sidebar-open");
+    document.body.classList.add("pinhole-lock");
     setDownloadActionState({ enabled: false, loading: false });
     refreshTopActionsVisibility();
     document.querySelectorAll(".pinhole-upload-trigger").forEach(el => el.style.display = "none");
@@ -305,46 +332,97 @@ document.addEventListener("DOMContentLoaded", async () => {
   function unlockGallery() {
     HAS_TOKEN = true;
     document.body.classList.add("has-token");
-    document.body.classList.remove("pinhole-lock", "pinhole-sidebar-open", "pinhole-unlocking");
+    document.body.classList.remove("pinhole-lock", "pinhole-sidebar-open");
     refreshTopActionsVisibility();
     document.querySelectorAll(".pinhole-upload-trigger").forEach(el => el.style.display = "");
   }
 
-  function showUnlockedLockBeforeReload(btnToken) {
-    HAS_TOKEN = true;
-    document.body.classList.add("has-token", "pinhole-unlocking", "pinhole-sidebar-open");
-    if (galleryTokenStatus) galleryTokenStatus.innerHTML = '<span class="success"><i class="fa fa-check-circle" aria-hidden="true"></i> Acceso confirmado. Preparando tu galería…</span>';
-    if (btnToken) {
-      btnToken.disabled = true;
-      btnToken.setAttribute("aria-busy", "true");
-      if (galleryTokenButtonLabel) galleryTokenButtonLabel.textContent = "Abriendo";
-    }
-    showTokenUnlockLoading();
-    setTimeout(() => {
-      unlockGallery();
-      location.reload();
-    }, UNLOCK_REDIRECT_DELAY);
-  }
+  async function showAccessConfirmation() {
+    document.body.classList.remove("pinhole-sidebar-open");
+    document.body.classList.add("pinhole-unlocking");
+    document.querySelector(".home-guest-video")?.pause();
+    setGalleryTokenLoading(true, "Abriendo");
+    if (galleryTokenStatus) galleryTokenStatus.textContent = "";
 
-  function showTokenUnlockLoading() {
-    let overlay = document.getElementById("token-unlock-loading");
-    if (!overlay) {
-      overlay = document.createElement("div");
-      overlay.id = "token-unlock-loading";
-      overlay.className = "token-unlock-loading";
-      overlay.setAttribute("role", "status");
-      overlay.setAttribute("aria-live", "polite");
-      overlay.innerHTML = `
-        <div class="token-unlock-card">
-          <span class="token-unlock-emblem" aria-hidden="true"><i class="fa fa-unlock-alt"></i><span></span></span>
-          <p class="token-unlock-kicker">ACCESO CONFIRMADO</p>
-          <h2>¡Ya estás dentro!</h2>
-          <p class="token-unlock-message">Estamos preparando tus recuerdos…</p>
-          <div class="token-unlock-progress" aria-hidden="true"><span></span></div>
-        </div>`;
-      document.body.appendChild(overlay);
+    const dialog = document.createElement("dialog");
+    dialog.className = "token-unlock-card";
+    dialog.setAttribute("aria-labelledby", "unlock-title");
+    dialog.setAttribute("aria-describedby", "unlock-message");
+    dialog.innerHTML = `
+      <div class="unlock-orbit" aria-hidden="true">
+        <i class="fa fa-picture-o"></i>
+        <span>✦</span><span>✦</span>
+      </div>
+      <h2 id="unlock-title">¡Ya estás <span>dentro!</span></h2>
+      <p id="unlock-message">Cargando tu galería…</p>
+      <div class="unlock-counts" role="status"></div>`;
+    dialog.addEventListener("cancel", event => event.preventDefault());
+    document.body.append(dialog);
+    dialog.showModal();
+    const start = performance.now();
+    const motion = new AbortController();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    if (!reduced) {
+      import("./unlock.js").then(module => module.animateAlbum(dialog, motion.signal)).catch(console.warn);
     }
-    requestAnimationFrame(() => overlay.classList.add("is-visible"));
+    const counts = dialog.querySelector(".unlock-counts");
+    const timeout = setTimeout(() => {
+      const retry = document.createElement("button");
+      retry.textContent = "Volver a intentar";
+      retry.onclick = () => location.reload();
+      dialog.append(retry);
+    }, 12000);
+    try {
+      await checkToken();
+      if (!HAS_TOKEN) {
+        setGalleryTokenLoading(false);
+        galleryTokenStatus.textContent = "No se pudo iniciar la sesión. Vuelve a ingresar.";
+        if (!reduced) document.querySelector(".home-guest-video")?.play().catch(() => {});
+        return;
+      }
+      galleryTokenInput.value = "";
+      await loadDynamicMenus(true);
+      let albums = 0, photos = 0, videos = 0;
+      function countAlbums(nodes) {
+        for (const node of nodes) {
+          if (node.folder && node.id) {
+            albums++;
+            videos += node.videoCount || 0;
+            photos += (Number(node.directCount ?? node.imageCount) || 0) - (node.videoCount || 0);
+          }
+          countAlbums(node.items || node.children || []);
+        }
+      }
+      countAlbums(galleryMenuGroups);
+      counts.innerHTML = `<span><b>${albums}</b> ${albums === 1 ? "álbum" : "álbumes"}</span>
+        <span><b>${photos.toLocaleString("es-PE")}</b> ${photos === 1 ? "foto" : "fotos"}</span>
+        ${videos ? `<span><b>${videos}</b> ${videos === 1 ? "video" : "videos"}</span>` : ""}`;
+
+      const id = location.hash.slice(1);
+      if (isHomeRoute(id)) {
+        await showHomeView();
+      } else {
+        const route = resolveRouteInfo(id);
+        await fetchAndRender(route.folder, route.title);
+      }
+      // Mantener legibles los totales sin esperar a descargar el álbum completo.
+      const minimum = reduced ? 0 : Math.min(3100, 1350 + albums * 65 + Math.sqrt(photos + videos) * 38);
+      const cover = galleryContainer.querySelector(".home-hero-slide img, .pinhole-item img");
+      await Promise.all([
+        Promise.race([cover?.decode().catch(() => {}), wait(3500)]),
+        wait(Math.max(0, minimum - (performance.now() - start)))
+      ]);
+    } catch (error) {
+      console.error(error);
+      location.reload();
+    } finally {
+      clearTimeout(timeout);
+      motion.abort();
+      dialog.close();
+      dialog.remove();
+      document.body.classList.remove("pinhole-unlocking");
+    }
   }
 
   async function checkToken() {
@@ -454,7 +532,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const hasChildren = children !== "";
       const count = Math.max(0, Number.parseInt(item.imageCount, 10) || 0);
       const label = menuLabel(title, count);
-      const ariaLabel = `${title}, ${count} ${count === 1 ? "imagen" : "imágenes"}`;
+      const ariaLabel = `${title}, ${count} ${count === 1 ? "archivo" : "archivos"}`;
       const link = id
         ? `<a href="#${id}" data-folder="${folder}" data-title="${escapeHtml(fullTitleText)}" aria-label="${escapeHtml(ariaLabel)}">${label}</a>`
         : `<a href="${hasChildren ? "#" : "javascript:void(0)"}"${hasChildren ? ` aria-label="${escapeHtml(ariaLabel)}"` : ""}>${label}</a>`;
@@ -491,7 +569,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const hasChildren = Array.isArray(group.items) && group.items.length > 0;
       const count = Math.max(0, Number.parseInt(group.imageCount, 10) || 0);
       const groupLabel = menuLabel(group.group, count);
-      const groupAriaLabel = `${group.group}, ${count} ${count === 1 ? "imagen" : "imágenes"}`;
+      const groupAriaLabel = `${group.group}, ${count} ${count === 1 ? "archivo" : "archivos"}`;
       const groupHref = groupId ? `#${groupId}` : "#";
       const groupData = groupId
         ? ` data-folder="${groupFolder}" data-title="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`
@@ -534,7 +612,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const hasChildren = Array.isArray(group.items) && group.items.length > 0;
       const count = Math.max(0, Number.parseInt(group.imageCount, 10) || 0);
       const groupLabel = menuLabel(group.group, count);
-      const groupAriaLabel = `${group.group}, ${count} ${count === 1 ? "imagen" : "imágenes"}`;
+      const groupAriaLabel = `${group.group}, ${count} ${count === 1 ? "archivo" : "archivos"}`;
       const groupHref = groupId ? `#${groupId}` : "#";
       const groupData = groupId
         ? ` data-folder="${groupFolder}" data-title="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`
@@ -606,11 +684,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   function storageRows(entries, total) {
     return [...entries].sort((a, b) => b.bytes - a.bytes).map(album => {
       const children = album.items || album.children || [];
-      const label = escapeHtml(album.group || album.title || "Fotos directas");
+      const label = escapeHtml(album.group || album.title || "Archivos directos");
       const line = `<span class="usage-line"><span>${label}</span><strong>${formatBytes(album.bytes)}</strong></span>
         <meter min="0" max="${Math.max(1, total)}" value="${album.bytes}" aria-label="${label}"></meter>`;
       if (!children.length) return `<div class="usage-row">${line}</div>`;
-      const parts = album.directBytes ? [{ title: "Fotos directas", bytes: album.directBytes }, ...children] : children;
+      const parts = album.directBytes ? [{ title: "Archivos directos", bytes: album.directBytes }, ...children] : children;
       return `<details class="usage-row"><summary>${line}</summary>${storageRows(parts, album.bytes)}</details>`;
     }).join("");
   }
@@ -627,12 +705,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const children = album.items || album.children || [];
     const { usedBytes } = storageInfo;
     const percent = usedBytes ? album.bytes * 100 / usedBytes : 0;
-    const parts = album.directBytes ? [{ title: "Fotos directas", bytes: album.directBytes }, ...children] : children;
+    const parts = album.directBytes ? [{ title: "Archivos directos", bytes: album.directBytes }, ...children] : children;
     const totalPhotos = countPhotos(album);
     report.innerHTML = `<div class="usage-summary">
       <div class="usage-ring" style="--used:${percent}%">${formatPercent(percent)}</div>
       <div><strong>${formatBytes(album.bytes)}</strong>
-      <p>${totalPhotos} ${totalPhotos === 1 ? "foto" : "fotos"}${children.length ? ` · ${children.length} ${children.length === 1 ? "subcarpeta" : "subcarpetas"}` : ""}</p></div>
+      <p>${totalPhotos} ${totalPhotos === 1 ? "archivo" : "archivos"}${children.length ? ` · ${children.length} ${children.length === 1 ? "subcarpeta" : "subcarpetas"}` : ""}</p></div>
       </div>
       <p class="usage-note">Este álbum ocupa el ${formatPercent(percent)} del espacio usado por la galería.</p>
       ${children.length ? '<h3>Dentro del álbum</h3>' + storageRows(parts, album.bytes) : ""}
@@ -668,7 +746,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const { freeBytes, limitBytes } = storageInfo;
     const selected = selectedUploadFiles.reduce((sum, file) => sum + file.size, 0);
     box.classList.toggle("capacity-warning", freeBytes === 0 || selected > freeBytes);
-    box.textContent = freeBytes === 0 ? "Almacenamiento lleno. Elimina fotos para poder subir más."
+    box.textContent = freeBytes === 0 ? "Almacenamiento lleno. Elimina archivos para poder subir más."
       : formatBytes(freeBytes) + " disponibles de " + formatBytes(limitBytes) +
         (selected > freeBytes ? ". La selección supera el espacio libre. Solo cabrá si reemplaza archivos." : "");
     if (!submit.hasAttribute("aria-busy")) submit.disabled = freeBytes === 0;
@@ -707,7 +785,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setStorageLoading(true);
     try {
       const [dashboard] = await Promise.all([
-        import("./storage.js?v=1"),
+        import("./storage.js?v=2"),
         loadDynamicMenus(),
         new Promise(resolve => setTimeout(resolve, 350))
       ]);
@@ -724,7 +802,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  async function loadDynamicMenus() {
+  async function loadDynamicMenus(required = false) {
     try {
       const res = await fetch(API.menu, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -740,6 +818,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (albums) albums.innerHTML = renderHomeAlbumRail();
     } catch (err) {
       storageInfo = null;
+      if (required) throw err;
       console.error("No se pudo construir el menú dinámico", err);
     } finally {
       indexRoutesFromDom();
@@ -830,6 +909,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (previousLink) {
       previousLink.href = `#${previousRoute.id}`;
       previousLink.dataset.galleryNav = previousRoute.id;
+      previousLink.querySelector("span").textContent = previousRoute.title;
       previousLink.setAttribute("aria-label", `Galería anterior: ${previousRoute.title}`);
       previousLink.title = previousRoute.title;
     }
@@ -837,6 +917,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (nextLink) {
       nextLink.href = `#${nextRoute.id}`;
       nextLink.dataset.galleryNav = nextRoute.id;
+      nextLink.querySelector("span").textContent = nextRoute.title;
       nextLink.setAttribute("aria-label", `Siguiente galería: ${nextRoute.title}`);
       nextLink.title = nextRoute.title;
     }
@@ -854,10 +935,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         <i class="fa fa-bars" aria-hidden="true"></i>
       </a>
       <a class="top-action-btn download-all download-cta has-tooltip is-disabled" href="#" data-tooltip="Descargar galería" aria-label="Descargar galería" aria-disabled="true">
-        <img src="./resources/download.webp" alt="Descargar">
+        <i class="fa fa-download" aria-hidden="true"></i>
       </a>
       <a class="top-action-btn logout-action has-tooltip" href="${escapeHtml(API.logout)}" data-tooltip="Cerrar sesión" aria-label="Cerrar sesión">
-        <img src="./resources/close.webp" alt="Cerrar sesión">
+        <i class="fa fa-sign-out" aria-hidden="true"></i>
       </a>
     `;
 
@@ -1028,7 +1109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const { signal } = activeController;
     import("./motion.js").then(module => module.present(hero, signal)).catch(console.warn);
     if (HAS_TOKEN) {
-      loadHomeSlider(requestId, activeController.signal);
+      return loadHomeSlider(requestId, activeController.signal);
     } else {
       document.body.classList.remove("pinhole-sidebar-open");
       hero.querySelector(".home-welcome").append(galleryTokenForm);
@@ -1104,11 +1185,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (e) {
       if (e.name === "AbortError") return;
       console.error(e);
-      renderHomeSlider([]);
+      if (requestId === activeRequestId) renderHomeSlider([], true);
     }
   }
 
-  function renderHomeSlider(items) {
+  function renderGalleryPlaceholder(container, message, retry) {
+    const isSlider = container.classList.contains("home-hero-slider");
+    container.innerHTML = `
+      <div class="album-placeholder ${isSlider ? "home-hero-slider-empty" : ""}">
+        <i class="fa fa-picture-o" aria-hidden="true"></i>
+        <h2 role="status">${escapeHtml(message)}</h2>
+        <button type="button" class="${retry ? "retry-gallery" : "pinhole-upload-trigger"}">${retry ? "Reintentar" : "Subir archivos"}</button>
+      </div>`;
+    if (retry) container.querySelector(".retry-gallery").addEventListener("click", retry);
+  }
+
+  function renderHomeSlider(items, failed = false) {
     const slider = galleryContainer.querySelector(".home-hero-slider");
     if (!slider) return;
 
@@ -1117,13 +1209,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!items.length) {
       slider.classList.remove("is-loading");
-      slider.innerHTML = `<div class="home-hero-slider-empty">No hay imágenes disponibles para mostrar.</div>`;
+      renderGalleryPlaceholder(slider, failed ? "No se pudieron cargar las fotos" : "Aún no hay fotos",
+        failed ? showHomeView : null);
       return;
     }
 
     slider.classList.remove("is-loading");
     document.body.classList.add("home-story-ready");
     const slideHtml = items.map((item, index) => {
+      if (item.type === "video") return '<div class="home-hero-slide" aria-hidden="true"></div>';
       const src = escapeHtml(item.thumb || item.url || "");
       return `
         <div class="home-hero-slide" aria-hidden="true">
@@ -1144,6 +1238,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let activeIndex = 0;
     const slides = Array.from(slider.querySelectorAll(".home-hero-slide"));
+    slides.forEach((slide, i) => {
+      if (items[i].type === "video") slide.append(videoTile(items[i].url, items[i].filename));
+    });
     const indicators = Array.from(slider.querySelectorAll(".home-story-indicators i"));
     const counter = slider.querySelector(".home-story-count");
 
@@ -1151,6 +1248,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       activeIndex = (index + slides.length) % slides.length;
       slides.forEach((slide, index) => {
         slide.classList.toggle("is-active", index === activeIndex);
+        slide.inert = index !== activeIndex;
         slide.setAttribute("aria-hidden", index === activeIndex ? "false" : "true");
       });
       indicators.forEach((indicator, index) => {
@@ -1180,7 +1278,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const resumeRotation = () => {
         pauseRotation();
         homeSliderTimer = setInterval(() => {
-          if (!document.hidden && !overview.open && !storageDashboard.open) showSlide(activeIndex + 1);
+          if (!document.hidden && !overview.open && !storageDashboard.open && !videoPlayer.open) showSlide(activeIndex + 1);
         }, 4800);
       };
       slider.addEventListener("mouseenter", pauseRotation);
@@ -1205,6 +1303,49 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const parentLink = parentLi.querySelector(":scope > a");
     return parentLink ? parentLink.textContent.trim() : null;
+  }
+
+  const videoPlayer = document.getElementById("video-player");
+  const movie = videoPlayer.querySelector("video");
+  const playbackError = videoPlayer.querySelector("p");
+  videoPlayer.addEventListener("close", () => {
+    movie.pause();
+    movie.removeAttribute("src");
+    movie.load();
+  });
+  movie.addEventListener("error", () => { playbackError.hidden = false; });
+  videoPlayer.addEventListener("click", event => {
+    if (event.target === videoPlayer) videoPlayer.close();
+  });
+
+  function videoTile(url, filename) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "video-tile";
+    tile.setAttribute("aria-label", "Reproducir " + filename);
+    tile.innerHTML = '<video muted playsinline preload="metadata" aria-hidden="true"></video><i class="fa fa-play" aria-hidden="true"></i><span></span>';
+    const preview = tile.querySelector("video");
+    const badge = tile.querySelector("span");
+    badge.textContent = filename.split(".").pop().toUpperCase();
+    preview.addEventListener("loadedmetadata", () => {
+      if (!Number.isFinite(preview.duration)) return;
+      const seconds = Math.floor(preview.duration);
+      badge.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    });
+    preview.src = url + "#t=0.1";
+    tile.addEventListener("click", () => {
+      videoPlayer.querySelector("strong").textContent = filename;
+      const download = videoPlayer.querySelector("a");
+      download.href = url;
+      download.download = filename;
+      playbackError.hidden = true;
+      movie.src = url;
+      videoPlayer.showModal();
+      movie.play().catch(error => {
+        if (error.name === "NotSupportedError") playbackError.hidden = false;
+      });
+    });
+    return tile;
   }
 
   function buildPinholeItem(folder, itemData) {
@@ -1234,6 +1375,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const wrap = document.createElement("div");
     wrap.className = "pinhole-item col-lg-4 col-md-4 col-sm-6 is-loading-image";
+    if (itemData.type === "video") {
+      wrap.classList.replace("is-loading-image", "is-loaded-image");
+      wrap.innerHTML = '<button type="button" class="gallery-delete-image" aria-label="Eliminar video"><i class="fa fa-trash" aria-hidden="true"></i></button>';
+      wrap.querySelector("button").dataset.path = sourcePath;
+      wrap.prepend(videoTile(url, filename));
+      return wrap;
+    }
     wrap.innerHTML = `
       <a class="item-link" href="${url}" data-size='{"width":${realW},"height":${realH}}'>
         <img
@@ -1302,13 +1450,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     loader.style.display = show ? "block" : "none";
   }
 
-  function showEmptyGallery(folder, titleText) {
+  function showEmptyGallery(folder, titleText, failed = false) {
     showInteractiveBackground();
     const id = folder.replace(/\//g, ""); // fix
     const parent = getParentFromMenu(id);
 
     titleEl.textContent = titleText || parent || "Galería vacía";
-    metaEl.textContent = "0 Photos";
+    metaEl.textContent = "";
     setDownloadActionState({ enabled: false, loading: false });
 
     destroyMasonry();
@@ -1318,12 +1466,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     galleryContainer.style.height = "auto";
     galleryContainer.style.minHeight = "0";
     galleryContainer.style.paddingBottom = "40px";
-      galleryContainer.classList.add("pinhole-gallery-loaded");
-      galleryContainer.innerHTML = `
-        <div style="padding:40px 0; text-align:center; opacity:.6;">
-          No hay fotos en esta galería.
-        </div>
-      `;
+    galleryContainer.classList.add("pinhole-gallery-loaded");
+    renderGalleryPlaceholder(galleryContainer, failed ? "No se pudo cargar el álbum" : "Este álbum está vacío",
+      failed ? () => fetchAndRender(folder, titleText) : null);
   }
 
   async function fetchList({ folder, offset, limit, signal }) {
@@ -1411,7 +1556,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       titleEl.textContent = titleText || folder;
 
       metaEl.innerHTML = `
-        <span class="photo-count">${totalItems} ${totalItems === 1 ? "foto" : "fotos"}</span>
+        <span class="photo-count">${totalItems} ${data.videoCount ? (totalItems === 1 ? "archivo" : "archivos") : (totalItems === 1 ? "foto" : "fotos")}</span>
         <button type="button" class="album-storage" data-storage-open>Almacenamiento</button>
       `;
 
@@ -1429,7 +1574,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (e) {
       if (e.name === "AbortError") return; // cambio de galería
       console.error(e);
-      notifyUploadError("No se pudo cargar la galería. Intenta nuevamente.");
+      if (requestId === activeRequestId) showEmptyGallery(folder, titleText, true);
     } finally {
       if (requestId === activeRequestId) {
         isLoading = false;
@@ -1654,6 +1799,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    if (link.closest(".pinhole-sidebar")) document.querySelector(".pinhole-sidebar-close").click();
     if (isHomeRoute(id)) {
       e.preventDefault();
       history.replaceState(null, "", "#home");
@@ -1711,7 +1857,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    refreshTopActionsVisibility();
+    // Mantener el hash para abrir el álbum solicitado después de validar.
+    showHomeView();
   });
 
   // ====== PhotoSwipe (click en imagen) ======
@@ -1724,14 +1871,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       e.stopPropagation();
 
       if (!uploadTokenValid) {
-        notifyUploadError("Valida el token de subida antes de eliminar imágenes.");
+        notifyUploadError("Valida el token de subida antes de eliminar archivos.");
         return;
       }
 
       const path = deleteBtn.dataset.path || "";
       if (!path) return;
 
-      alertify.confirm("Eliminar imagen", "Esta accion eliminara la imagen del album. ¿Continuar?", async () => {
+      alertify.confirm("¿Eliminar este archivo?", "El archivo se eliminará del álbum de forma permanente.", async () => {
         deleteBtn.disabled = true;
         try {
           const formData = new FormData();
@@ -1739,19 +1886,22 @@ document.addEventListener("DOMContentLoaded", async () => {
           const res = await fetch(API.deleteImage, { method: "POST", body: formData });
           const data = await res.json();
           if (!data.ok) {
-            notifyUploadError(data.error || "No se pudo eliminar la imagen.");
+            notifyUploadError(data.error || "No se pudo eliminar el archivo.");
             deleteBtn.disabled = false;
             return;
           }
-          notifyUploadSuccess("Imagen eliminada correctamente.");
+          notifyUploadSuccess("Archivo eliminado correctamente.");
           await loadDynamicMenus();
           if (currentFolder && currentTitle) fetchAndRender(currentFolder, currentTitle);
         } catch (err) {
           console.error(err);
-          notifyUploadError("No se pudo eliminar la imagen. Intenta nuevamente.");
+          notifyUploadError("No se pudo eliminar el archivo. Intenta nuevamente.");
           deleteBtn.disabled = false;
         }
-      }, () => {}).set({ closable: true });
+      }, () => {}).set({
+        labels: { ok: "Eliminar", cancel: "Cancelar" },
+        defaultFocus: "cancel", closable: true, closableByDimmer: true
+      });
       return;
     }
 
@@ -1800,23 +1950,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         btn.href = pswp.currItem.src;
         btn.download = pswp.currItem.src.split("/").pop();
       }
-    });
-
-    pswp.listen("afterInit", () => {
-      document.querySelectorAll(".pswp [data-tooltip]").forEach(el => {
-        if (el.dataset.pswpTooltipReady === "1") return;
-        el.dataset.pswpTooltipReady = "1";
-        el.addEventListener("mouseenter", function () {
-          const tip = document.createElement("span");
-          tip.className = "pswp-tooltip";
-          tip.textContent = this.dataset.tooltip;
-          this.appendChild(tip);
-        });
-        el.addEventListener("mouseleave", function () {
-          const tip = this.querySelector(".pswp-tooltip");
-          if (tip) tip.remove();
-        });
-      });
     });
 
     pswp.init();
@@ -1928,8 +2061,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const progressCopy = {
-      prepare: ["Preparando tus imágenes", "Estamos organizando el destino y preparando los archivos."],
-      send: ["Subiendo tus imágenes", "Enviando los archivos al servidor. Puede tardar un momento."],
+      prepare: ["Preparando tus archivos", "Estamos organizando el destino y preparando los archivos."],
+      send: ["Subiendo tus archivos", "Enviando los archivos al servidor. Puede tardar un momento."],
       finish: ["Casi listo", "Esperando la confirmación del servidor."],
     };
     const [title, detail] = progressCopy[step] || progressCopy.prepare;
@@ -1993,8 +2126,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   document.addEventListener("click", (e) => {
-    if (e.target.closest(".pinhole-upload-trigger")) {
+    if (e.target.closest(".pinhole-upload-trigger") && HAS_TOKEN) {
       e.preventDefault();
+      if (document.body.classList.contains("pinhole-sidebar-open")) {
+        document.querySelector(".pinhole-sidebar-close").click();
+        document.querySelector(".mobile-menu-action")?.focus();
+      }
       openUploadModal();
     }
   });
@@ -2181,7 +2318,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       const folderText = escapeHtml(path.replaceAll("/", " › "));
-      const imageText = `${details.images} ${details.images === 1 ? "imagen" : "imágenes"}`;
+      const fileCount = details.images + (details.videos || 0);
+      const imageText = `${fileCount} ${fileCount === 1 ? "archivo" : "archivos"}`;
       const folderCountText = `${details.folders} ${details.folders === 1 ? "carpeta" : "carpetas"}`;
       const message = `<p>Vas a eliminar <b>${folderText}</b> y todo su contenido.</p>
         <p>Se eliminarán <b>${folderCountText}</b> y <b>${imageText}</b>.</p>
@@ -2219,6 +2357,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         deleteFolderButton.disabled = false;
       }).set({
         labels: { ok: "Eliminar", cancel: "Conservar" },
+        defaultFocus: "cancel",
         closable: true,
         closableByDimmer: true,
       });
@@ -2322,7 +2461,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     selectedUploadFiles = [];
     preparedFolder = "";
     document.getElementById("upload-selection-feedback").textContent = "";
-    if (btnUpload) btnUpload.textContent = "Subir imágenes";
+    if (btnUpload) btnUpload.textContent = "Subir archivos";
     if (preview) preview.innerHTML = "";
     if (fileSummary) fileSummary.textContent = "Sin archivos seleccionados";
     if (status) status.innerHTML = "";
@@ -2432,7 +2571,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       status.textContent = "";
       document.getElementById("upload-selection-feedback").textContent = "";
       const count = selectedUploadFiles.length;
-      btnUpload.textContent = count ? "Subir " + count + (count === 1 ? " imagen" : " imágenes") : "Subir imágenes";
+      btnUpload.textContent = count ? "Subir " + count + (count === 1 ? " archivo" : " archivos") : "Subir archivos";
       if (!preview) return;
       preview.innerHTML = "";
       const files = selectedUploadFiles;
@@ -2450,17 +2589,26 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const item = document.createElement("div");
         item.className = "upload-preview-item";
-        const img = document.createElement("img");
-        img.src = URL.createObjectURL(f);
-        img.alt = f.name;
-        img.onload = () => URL.revokeObjectURL(img.src);
+        const isVideo = /\.(mp4|webm)$/i.test(f.name);
+        const img = document.createElement(isVideo ? "video" : "img");
+        const objectUrl = URL.createObjectURL(f);
+        if (isVideo) {
+          img.muted = true;
+          img.playsInline = true;
+          img.onloadeddata = () => URL.revokeObjectURL(objectUrl);
+          item.classList.add("preview-video");
+        } else {
+          img.alt = f.name;
+          img.onload = () => URL.revokeObjectURL(objectUrl);
+        }
         img.onerror = () => {
-          URL.revokeObjectURL(img.src);
+          URL.revokeObjectURL(objectUrl);
           const fallback = document.createElement("span");
           fallback.textContent = "Sin vista previa";
           img.replaceWith(fallback);
           item.classList.add("preview-unavailable");
         };
+        img.src = objectUrl;
         const name = document.createElement("span");
         name.textContent = f.name;
         const removeBtn = document.createElement("button");
@@ -2486,7 +2634,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const mb = bytes => (bytes / 1048576).toLocaleString("es-PE") + " MB";
     fileInput.accept = ALLOWED_UPLOAD_EXTENSIONS.map(ext => "." + ext).join(",");
     document.getElementById("upload-limits").textContent = [
-      formats, "Hasta " + MAX_UPLOAD_FILES + " imágenes",
+      formats, "Hasta " + MAX_UPLOAD_FILES + " archivos",
       maxBytes > 0 && mb(maxBytes) + " por archivo",
       maxPost > 0 && mb(maxPost) + " en total"
     ].filter(Boolean).join(" · ");
@@ -2497,13 +2645,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       for (const file of incoming) {
         const ext = file.name.split(".").pop().toLowerCase();
         if (!file.size || !file.name.includes(".") || !ALLOWED_UPLOAD_EXTENSIONS.includes(ext)) {
-          problems.add("Selecciona imágenes válidas en " + formats + ".");
+          problems.add("Selecciona archivos válidos en " + formats + ".");
         } else if (selectedUploadFiles.some(f => f.name.toLowerCase() === file.name.toLowerCase())) {
           problems.add("Se omitieron nombres repetidos.");
         } else if (selectedUploadFiles.length >= MAX_UPLOAD_FILES) {
-          problems.add("Máximo " + MAX_UPLOAD_FILES + " imágenes por envío.");
+          problems.add("Máximo " + MAX_UPLOAD_FILES + " archivos por envío.");
         } else if (maxBytes > 0 && file.size > maxBytes) {
-          problems.add("Cada imagen admite hasta " + mb(maxBytes) + ".");
+          problems.add("Cada archivo admite hasta " + mb(maxBytes) + ".");
         } else if (maxPost > 0 && size + file.size >= maxPost) {
           problems.add("El envío debe pesar menos de " + mb(maxPost) + ".");
         } else {
@@ -2605,10 +2753,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (missingFiles) setUploadInvalid(fileDropzone, true);
       if (missingFiles || missingDestination) {
         const message = missingDestination && missingFiles
-          ? "Selecciona un álbum y añade al menos una imagen para continuar."
+          ? "Selecciona un álbum y añade al menos un archivo para continuar."
           : missingDestination
-            ? "Selecciona o crea un álbum de destino para tus imágenes."
-            : "Añade al menos una imagen antes de iniciar la subida.";
+            ? "Selecciona o crea un álbum de destino para tus archivos."
+            : "Añade al menos un archivo antes de iniciar la subida.";
         notifyUploadError(message);
         return;
       }
@@ -2616,11 +2764,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("upload-selection-feedback").textContent = "";
       const names = files.map(file => escapeHtml(file.name)).join("<br>");
       const msg = "<strong>" + escapeHtml(targetFolder) + "</strong><br>" +
-        files.length + (files.length === 1 ? " imagen" : " imágenes") +
+        files.length + (files.length === 1 ? " archivo" : " archivos") +
         '<div class="upload-review">' + names + '</div>' +
-        "Las imágenes con el mismo nombre se reemplazarán.";
+        "Los archivos con el mismo nombre se reemplazarán.";
       alertify.confirm("Confirmar subida", msg, doUpload, () => {}).set({
         labels: { ok: "Subir", cancel: "Cancelar" },
+        defaultFocus: "ok",
         closable: false, closableByDimmer: false
       });
 
@@ -2681,13 +2830,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (result.ok || result.uploaded > 0) {
           await loadDynamicMenus();
           if (currentFolder === targetFolder) fetchAndRender(currentFolder, currentTitle);
+          else if (!currentFolder) showHomeView();
         }
         if (result.ok) {
           clearUploadForm();
           loadFolderList();
           panel.scrollTop = 0;
           folderTrigger.focus();
-          notifyUploadSuccess("Se guardaron todas las imágenes en " + targetFolder + ".");
+          notifyUploadSuccess("Se guardaron todos los archivos en " + targetFolder + ".");
           return;
         }
         if (result.savedIndices?.length) {
@@ -2696,8 +2846,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           renderSelectedFiles();
         }
         const summary = result.uploaded > 0
-          ? "Se guardaron " + result.uploaded + " de " + files.length + ". Revisa las pendientes."
-          : result.error || "No se pudieron subir las imágenes.";
+          ? "Se guardaron " + result.uploaded + " de " + files.length + ". Revisa los pendientes."
+          : result.error || "No se pudieron subir los archivos.";
         status.textContent = [summary, ...(result.errors || [])].join(" ");
         status.scrollIntoView({ block: "nearest" });
         btnUpload.focus({ preventScroll: true });

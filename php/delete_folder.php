@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/storage.php';
+require_once __DIR__ . '/media_paths.php';
 startAppSession();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -83,12 +84,20 @@ function inspectFolderTree(string $directory): array {
 }
 
 [$folderCount, $imageCount] = inspectFolderTree($targetReal);
+$videoDir = mediaDirectory($path, true);
+$videoCount = 0;
+if ($videoDir) {
+  $usage = [];
+  galleryUsage($videoDir, $usage, true);
+  $videoCount = array_sum(array_column($usage, 'count'));
+}
 if ($action === 'inspect') {
   echo json_encode([
     'ok' => true,
     'path' => str_replace(DIRECTORY_SEPARATOR, '/', substr($targetReal, strlen($rootPrefix))),
     'folders' => $folderCount,
     'images' => $imageCount,
+    'videos' => $videoCount,
   ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
   exit;
 }
@@ -108,7 +117,7 @@ function removeFolderTree(string $directory): bool {
 }
 
 $parentDirectory = dirname($targetReal);
-if (!removeFolderTree($targetReal)) {
+if (($videoDir && !removeFolderTree($videoDir)) || !removeFolderTree($targetReal)) {
   http_response_code(500);
   echo json_encode(['ok' => false, 'error' => 'No se pudo eliminar todo el contenido de la carpeta']);
   exit;
@@ -122,4 +131,5 @@ echo json_encode([
   'path' => $path,
   'folders' => $folderCount,
   'images' => $imageCount,
+  'videos' => $videoCount,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

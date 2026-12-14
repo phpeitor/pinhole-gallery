@@ -1,4 +1,4 @@
-# Pinhole Gallery 📷
+# Media Gallery 📷
 [![forthebadge](http://forthebadge.com/images/badges/uses-css.svg)](https://www.linkedin.com/in/drphp/)
 [![forthebadge](http://forthebadge.com/images/badges/built-with-love.svg)](https://www.linkedin.com/in/drphp/)
 
@@ -8,43 +8,64 @@
 
 `Hello Everyone 🙌`
 
-## Resumen
+**Media Gallery** es un portal privado de fotos y videos. Cada carpeta de `img/` representa un álbum o agrupa otros álbumes. PHP construye el catálogo desde el sistema de archivos, sin base de datos. El navegador consulta el catálogo, carga los archivos por páginas y permite descargar el álbum activo en ZIP.
 
-1. `index.html` es la entrada publica de la aplicacion.
-2. `js/photo.js` orquesta sesion, menus, Home, galerias, subida, borrado, descarga, temas y lightbox.
-3. Los albums viven en `img/`, pero el frontend no debe enlazar esa carpeta directamente.
-4. Las imagenes se sirven por `php/media.php` con sesion valida.
-5. La metadata y thumbnails se generan bajo demanda para mantener el sitio rapido.
-6. El portal admite instalaciones en la raíz y en subcarpetas. Las llamadas a PHP usan el origen de la página abierta.
+El portal distingue dos permisos. El token de galería permite ver y descargar fotos y videos. El token de subida habilita la creación de carpetas, la carga de fotos y videos y el borrado permanente. La cuota compartida es de **2 GB** para toda la instalación.
 
-## Requisitos
-
-1. PHP 8x o superior.
-2. Composer.
-3. Extension PHP `gd` habilitada.
-4. Extension PHP `zip` habilitada.
-5. Apache con `.htaccess` habilitado para este directorio, o reglas equivalentes en el virtual host.
-6. Un DocumentRoot que permita servir la carpeta elegida.
+[Instalación](#instalación) · [Configuración](#configuración) · [Arquitectura](#arquitectura) · [Flujos](#flujos) · [API](#api) · [Operación](#operación) · [Verificación](#verificación)
 
 ## Instalación
 
-1. Instalar dependencias PHP:
+Necesitas Apache 2.4 con PHP 8.x, Composer, GD con soporte WebP, Fileinfo y ZIP. PHP necesita acceso de escritura a `img/`, `videos/` y al directorio temporal del servidor. Los recursos del frontend se sirven directamente desde el proyecto.
 
-```bash
-composer install
-```
+### 1. Preparar el proyecto
 
-2. Crear `.env` en la raiz desde la plantilla completa, solo si aun no existe:
+Desde la raíz del repositorio, ejecuta los comandos correspondientes a tu entorno. Ambos ejemplos conservan el archivo `.env` si ya existe.
+
+**PowerShell**
 
 ```powershell
-Copy-Item .env_example .env
+composer install
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env_example .env }
+New-Item -ItemType Directory -Force -Path img,videos | Out-Null
+php -m
 ```
 
-3. Editar `.env`: reemplazar `GALLERY_TOKEN` y `UPLOAD_TOKEN` por secretos largos y distintos. Revisar tambien `APP_BASE_URL`, limites, sesion y endpoints si cambia el entorno. Si `.env` ya existe, conservar los tokens actuales y agregar/ajustar las claves de `.env_example`; nunca compartir ni versionar `.env`.
+**Linux o terminal de cPanel**
 
-`php/bootstrap.php` centraliza las opciones backend. `php/public_config.php` entrega al navegador solo nombre publico, limites de interfaz y rutas de endpoints; nunca serializa tokens ni otros secretos.
+```bash
+composer install --no-dev --prefer-dist --optimize-autoloader
+test -f .env || cp .env_example .env
+mkdir -p img videos
+php -m
+```
 
-En cPanel con HTTPS, usar estos valores en el archivo existente. PHP detecta automáticamente la carpeta de instalación cuando las rutas están vacías.
+Configura `GALLERY_TOKEN` y `UPLOAD_TOKEN` en `.env` con valores distintos y difíciles de adivinar. Si migras una instalación, compara las claves con [la plantilla](.env_example) y conserva los secretos existentes. Comprueba que el PHP que atiende las peticiones web también tenga habilitadas las extensiones.
+
+### 2. Proteger los originales
+
+> [!IMPORTANT]
+> Publica también los archivos ocultos [`img/.htaccess`](img/.htaccess) y [`videos/.htaccess`](videos/.htaccess). Ambas carpetas bloquean la lectura HTTP directa. PHP lee los archivos desde el disco y los entrega con una sesión válida mediante `php/media.php`.
+
+Con `mod_rewrite` y `AllowOverride FileInfo`, integra estas reglas en el `.htaccess` raíz antes de las excepciones para archivos existentes. Están incluidas en [`.htaccess_example`](.htaccess_example).
+
+```apache
+RewriteEngine On
+RewriteRule ^(?:img|videos)(?:/|$) - [F,NC,L]
+```
+
+Comprueba que el servidor permita esa directiva y que `mod_rewrite` esté activo si usas las reglas de la plantilla raíz. Evita publicar el directorio `.git/` y las copias de seguridad. Desactivar el listado de directorios por sí solo deja accesibles los archivos cuya ruta se conoce.
+
+### 3. Publicar en Apache o cPanel
+
+En local, si el proyecto está en `htdocs/gallery/`, abre [el portal local](http://127.0.0.1/gallery/). Para cPanel, conserva el controlador de PHP, las rutas de sesión y los ajustes que genera el hosting. Integra las reglas de acceso de la plantilla en el `.htaccess` activo sin sobrescribir los bloques administrados por cPanel.
+
+| Ubicación pública | `RewriteBase` | `ErrorDocument 403` | `ErrorDocument 404` |
+| --- | --- | --- | --- |
+| Raíz del dominio | `/` | `/403.html` | `/404.html` |
+| Subcarpeta `/fotos/` | `/fotos/` | `/fotos/403.html` | `/fotos/404.html` |
+
+Usa esta configuración para una instalación con HTTPS. Las rutas vacías activan la detección automática.
 
 ```dotenv
 APP_ENV=production
@@ -54,171 +75,233 @@ SESSION_COOKIE_PATH=
 SESSION_COOKIE_SECURE=true
 ```
 
-Para fijar la ruta pública, usar `APP_BASE_URL=/` para la raíz o `APP_BASE_URL=/fotos` para una subcarpeta. También se admite `https://ejemplo.com/fotos`. Se utiliza solo la ruta para mantener las peticiones en el dominio y protocolo del navegador. Cada dominio conserva su propia sesión. En desarrollo, dejar `SESSION_COOKIE_SECURE=` vacío para detectar HTTPS.
+Para fijar la ruta, `APP_BASE_URL` admite `/`, `/fotos` o una URL completa como `https://ejemplo.com/fotos`. PHP conserva la ruta y el navegador usa el origen actual. En desarrollo por HTTP, deja `SESSION_COOKIE_SECURE=` vacío. Mantén el mismo host durante las pruebas, ya que `localhost` y `127.0.0.1` usan cookies distintas.
 
-Conservar el controlador y las rutas de PHP que genera cPanel. Incorporar las reglas de acceso de `.htaccess_example` al `.htaccess` del sitio y mantener `img/.htaccess`. Para una subcarpeta, ajustar también `RewriteBase` y los dos `ErrorDocument` de Apache a la ruta pública.
+### 4. Comprobar el acceso
 
-4. Verificar extensiones PHP:
+Coloca **una imagen de prueba sin datos privados** en `img/Demo/prueba.jpg` y un video de prueba en `videos/Demo/prueba.mp4`. Ejecuta estas consultas sin cookies desde una terminal Bash. En Windows puedes usar `curl.exe` y sustituir la variable por la URL de tu instalación.
 
 ```bash
-php -m
+base="http://127.0.0.1/gallery"
+curl -s -o /dev/null -w "%{http_code}\n" "$base/.env"
+curl -s -o /dev/null -w "%{http_code}\n" "$base/img/Demo/prueba.jpg"
+curl -s -o /dev/null -w "%{http_code}\n" "$base/videos/Demo/prueba.mp4"
+curl -s -o /dev/null -w "%{http_code}\n" "$base/php/media.php?path=Demo%2Fprueba.jpg"
 ```
 
-5. Abrir `http://127.0.0.1/gallery/` o la URL configurada en Apache.
+Con las reglas anteriores, los códigos esperados son `403`, `403`, `403` y `401`, respectivamente. Si alguno devuelve `200`, revisa la respuesta y las reglas de Apache antes de cargar originales. Después, inicia sesión y comprueba que el álbum Demo muestre la imagen a través de `media.php`.
 
-## Flujo Principal
+## Configuración
 
-1. El usuario abre `index.html`.
-2. `js/photo.js` consulta `php/check_token.php`.
-3. Si no hay sesion valida, se muestra el bloqueo y el formulario de token.
-4. `php/token_validate.php` valida `GALLERY_TOKEN` y crea una sesion temporal.
-5. `php/menu.php` detecta carpetas visibles en `img/` y construye el menu.
-6. `php/list.php` pagina imagenes por album y mantiene `.meta.json`.
-7. `php/gallery_media.php` genera thumbnails WebP en `.thumbs/`.
-8. `php/media.php` sirve imagenes y thumbnails privados con cache HTTP.
-9. `php/zip.php` descarga la galeria activa como ZIP bajo sesion valida.
+[`php/bootstrap.php`](php/bootstrap.php) carga el entorno con `phpdotenv`, aplica límites y configura la sesión. [`php/public_config.php`](php/public_config.php) entrega al navegador las rutas y los límites de la interfaz mediante `window.PIXITOR_CONFIG`. Los secretos permanecen en el servidor.
 
-## Estructura
+| Variable | Valor de plantilla | Efecto |
+| --- | --- | --- |
+| `GALLERY_SESSION_TTL_SECONDS` | `43200` | Vigencia del permiso de lectura, 12 horas |
+| `UPLOAD_SESSION_TTL_SECONDS` | `43200` | Vigencia independiente del permiso de escritura |
+| `TOKEN_MAX_ATTEMPTS` / `TOKEN_LOCK_SECONDS` | `3` / `300` | Bloqueo temporal por sesión, con contadores separados por token |
+| `GALLERY_PAGE_SIZE` / `GALLERY_MAX_PAGE_SIZE` | `12` / `50` | Tamaño inicial de página y máximo del endpoint |
+| `HOME_SLIDER_LIMIT` | `5` | Fotos y videos destacados en el inicio |
+| `GALLERY_THUMB_WIDTH` / `GALLERY_THUMB_QUALITY` | `640` / `78` | Ancho objetivo en píxeles y calidad WebP |
+| `UPLOAD_MAX_FILES` | `20` | Número máximo de archivos por envío, sujeto a `max_file_uploads` |
+| `UPLOAD_MAX_FILE_SIZE_MB` | `0` | Delega el límite por archivo en PHP |
+| `UPLOAD_ALLOWED_EXTENSIONS` | `jpg,jpeg,png,webp,mp4,webm` | Formatos admitidos para la carga |
 
-```txt
-index.html                  Entrada principal
-404.html                    Pagina de error 404
-403.html                    Pagina de error 403
-css/                        Estilos del tema y customizaciones
-js/                         Scripts del tema, galeria y fondo interactivo
-php/                        Endpoints PHP procedurales
-img/                        Albums privados
-resources/                  Iconos, logos y recursos estaticos
-vendor/                     Dependencias Composer
-.ia-context/                Contexto tecnico para futuras iteraciones
+La sesión puede finalizar antes del TTL si PHP elimina sus datos. Revisa `session.gc_maxlifetime` en el hosting. Para cargas grandes, contrasta `upload_max_filesize` con `post_max_size`, que limita el envío completo, incluidos los campos del formulario.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    Browser["Navegador"] --> UI["index.html y js/photo.js"]
+    UI -->|Configuración pública| Config["public_config.php"]
+    UI -->|Cookie de sesión| API["Endpoints PHP"]
+    Config --> Boot["bootstrap.php"]
+    API --> Boot
+    Boot --> Env[".env y Composer"]
+    API -->|Lectura y escritura| Albums[("img/ y videos/")]
+    API -->|Miniaturas| GD["gallery_media.php y GD"]
+    GD --> Albums
+    API -->|Uso y cuota| Storage["storage.php"]
+    Storage --> Albums
+    API -->|Descarga| Zip["ZIP temporal"]
 ```
 
-## Archivos
+| Responsabilidad | Archivos principales |
+| --- | --- |
+| Navegación, acceso, álbumes, visor y carga de archivos | [`index.html`](index.html), [`js/photo.js`](js/photo.js) |
+| Componentes y diseño adaptable | [`css/index.css`](css/index.css), [`css/portal.css`](css/portal.css) |
+| Resumen de almacenamiento y detalle por álbum | [`js/storage.js`](js/storage.js), [`css/storage.css`](css/storage.css), [`php/storage.php`](php/storage.php) |
+| Fondo interactivo, inicio y transición de acceso | [`js/script.js`](js/script.js), [`js/motion.js`](js/motion.js), [`js/unlock.js`](js/unlock.js) |
+| Índice, paginación y entrega de archivos | [`php/menu.php`](php/menu.php), [`php/list.php`](php/list.php), [`php/media.php`](php/media.php) |
+| Páginas de error | [`403.html`](403.html), [`404.html`](404.html), [`js/404.js`](js/404.js) |
 
-1. `js/photo.js`: controlador principal del frontend.
-2. `css/index.css`: estilos propios, modal de subida, fondo interactivo, acciones superiores y responsive.
-3. `js/script.js`: fondo interactivo usado como capa visual.
-4. `php/bootstrap.php`: carga Composer y variables de entorno.
-5. `php/token_validate.php`: login de galeria con bloqueo por intentos.
-6. `php/upload_token_validate.php`: token de subida/eliminacion con bloqueo por intentos.
-7. `php/token_rate_limit.php`: rate limit de tokens por sesion.
-8. `php/list.php`: listado paginado, metadata y thumbnails.
-9. `php/media.php`: entrega privada de medios.
-10. `php/upload.php`: carga de imagenes al album destino.
-11. `php/delete_image.php`: eliminacion de imagenes con token de subida valido.
-12. `php/create_folder.php`: creacion controlada de albums/subcarpetas.
-13. `php/zip.php`: descarga masiva del album activo.
+## Flujos
 
-## Albums
+### Acceso y navegación
 
-Los albums se organizan por carpetas dentro de `img/`.
-
-```txt
-img/
-  Alejandro/
-    foto-1.jpg
-    foto-2.webp
-  Emma/
-    5th/
-      foto-1.png
+```mermaid
+sequenceDiagram
+    actor User as Visitante
+    participant UI as Portal
+    participant Auth as Sesión PHP
+    participant Catalog as Catálogo
+    User->>UI: Abrir inicio o enlace a un álbum
+    UI->>Auth: GET check_token.php
+    opt Sesión ausente o vencida
+        UI-->>User: Mostrar formulario de acceso
+        User->>UI: Introducir token
+        UI->>Auth: POST token_validate.php
+        Auth-->>UI: Resultado e información de bloqueo
+    end
+    alt Acceso válido
+        UI->>Catalog: GET menu.php
+        Catalog-->>UI: Árbol de álbumes y almacenamiento
+        alt Inicio
+            UI->>Catalog: GET home_slider.php
+        else Enlace directo
+            UI->>Catalog: GET list.php con la carpeta solicitada
+        end
+        UI-->>User: Mostrar la vista solicitada
+    else Acceso rechazado
+        UI-->>User: Indicar intentos restantes o tiempo de espera
+    end
 ```
 
-Reglas operativas:
+El portal conserva el fragmento de la URL, por ejemplo `#emma`, al pedir el token. El indicador de bienvenida usa los totales del catálogo y espera la primera vista. El resto del álbum se carga al desplazarse. Los enlaces para compartir apuntan al portal o al álbum y omiten los parámetros de acceso. Pinterest utiliza una portada pública genérica.
 
-1. Se soportan maximo dos niveles: `album/subcarpeta`.
-2. Las extensiones soportadas son `jpg`, `jpeg`, `png`, `webp`.
-3. `php/menu.php` ignora carpetas internas como `.thumbs`.
-4. `php/list.php` crea o actualiza `.meta.json` cuando detecta cambios.
-5. El frontend debe usar siempre `php/media.php?path=...` para imagenes privadas.
+### Lectura y caché
 
-## Subida
+```mermaid
+flowchart TD
+    A["list.php recibe folder, offset y limit"] --> B{"Sesión y carpeta válidas"}
+    B -->|No| C["Respuesta de error"]
+    B -->|Sí| D["Ordenar archivos y calcular firma"]
+    D --> E{"Metadatos vigentes"}
+    E -->|Sí| F["Leer .meta.json"]
+    E -->|No| G["Obtener dimensiones y preparar miniaturas WebP"]
+    G --> H["Actualizar .meta.json"]
+    H --> I["Devolver total y página de items"]
+    F --> I
+    I --> J["Solicitar la miniatura o el original a media.php"]
+    J --> K["Validar sesión y servir el archivo o responder 304"]
+```
 
-El modal de subida permite:
+La primera consulta de un álbum grande puede tardar más. [`list.php`](php/list.php) indexa la carpeta completa antes de recortar la página. La firma incluye nombre, fecha de modificación y tamaño. Un cambio en el ancho o la calidad de las miniaturas también invalida el índice.
 
-1. Validar `UPLOAD_TOKEN`.
-2. Buscar albums existentes con combobox.
-3. Crear album nuevo.
-4. Crear subcarpeta opcional.
-5. Seleccionar o arrastrar imagenes.
-6. Quitar imagenes antes de subir.
-7. Eliminar imagenes ya subidas desde la galeria.
+### Subida y cuota compartida
 
-La eliminacion requiere sesion de `UPLOAD_TOKEN` activa y pasa por `php/delete_image.php`. Al eliminar, se borra el archivo original, el thumbnail asociado si existe y `.meta.json` para forzar regeneracion.
+```mermaid
+flowchart TD
+    A["Elegir destino y revisar archivos"] --> B{"Permiso de subida vigente"}
+    B -->|No| C["Solicitar token de subida"]
+    C -->|Validado| A
+    B -->|Sí| D["Crear carpetas necesarias y enviar lote"]
+    D --> E["upload.php adquiere el bloqueo de escritura"]
+    E --> F["Validar archivos y calcular uso y crecimiento"]
+    F --> G{"Cuota llena o crecimiento superior al espacio libre"}
+    G -->|Sí| H["HTTP 413 con storage_limit"]
+    G -->|No| I["Guardar archivos válidos"]
+    I --> J["Invalidar el índice si hubo escrituras"]
+    J --> K["Devolver uploaded, savedIndices y errors"]
+```
 
-## Seguridad
+- **Cuota.** [`GALLERY_LIMIT_BYTES`](php/storage.php) fija el máximo en `2_000_000_000` bytes. El servidor cuenta las fotos y los videos de todas las carpetas visibles y omite enlaces simbólicos y directorios ocultos. Las miniaturas, los metadatos y los ZIP temporales también ocupan disco, aunque estén fuera de la cuota.
+- **Reemplazos.** Un archivo con el mismo nombre sustituye al anterior. Para reservar espacio, PHP suma `max(0, tamaño nuevo − tamaño anterior)` por archivo. Si la cuota ya está llena, rechaza el envío completo, incluso si algún reemplazo reduciría el uso.
+- **Concurrencia.** La subida y los borrados usan un bloqueo exclusivo sobre `img/.quota.lock`. Una copia manual o por FTP evita esta validación. El siguiente recuento incluirá los archivos que se hayan copiado.
+- **Resultado parcial.** Si falla un archivo, otros pueden haberse guardado. Comprueba `savedIndices` y `errors` antes de repetir el envío. Un rechazo por cuota ocurre antes de mover los archivos del lote.
 
-1. `GALLERY_TOKEN` y `UPLOAD_TOKEN` viven solo en `.env`.
-2. El frontend nunca recibe tokens reales.
-3. Los tokens tienen bloqueo por intentos: 3 fallos bloquean 5 minutos.
-4. `php/list.php`, `php/media.php`, `php/zip.php`, `php/upload.php` y `php/delete_image.php` validan sesion segun corresponda.
-5. Las rutas se normalizan con `trim`, se bloquea `..` y se valida con `realpath`.
-6. `img/.htaccess` bloquea acceso directo a medios privados.
-7. `.htaccess` bloquea listados de directorios sensibles como `css/`, `js/`, `php/`, `resources/` y `vendor/`.
-8. Las páginas de error usan rutas de Apache independientes de `.env`.
-9. Si el servidor no respeta `.htaccess`, estas reglas deben moverse al VirtualHost.
+## API
 
-## Rendimiento
+Las rutas de la tabla son relativas a `php/`. El cliente usa las rutas de [`bootstrap.php`](php/bootstrap.php) y las posibles sustituciones `API_*` del entorno. En las peticiones POST, envía campos de formulario. Para subir archivos usa `multipart/form-data`.
 
-1. La galeria carga por lotes con `IntersectionObserver`.
-2. Masonry se recalcula despues de insertar imagenes y lazy loads.
-3. Los thumbnails se generan en WebP con ancho definido por `GALLERY_THUMB_WIDTH`.
-4. La metadata se invalida por firma de archivos: nombre, `filemtime`, `filesize` y version de cache.
-5. `php/media.php` usa `Cache-Control: private`, `ETag`, `Last-Modified` y respuestas `304`.
-
-## UI UX
-
-1. El Home usa slider visual tipo Instagram con imagenes protegidas.
-2. El fondo interactivo se renderiza en `#interactive-background` y se adapta al tema activo.
-3. Los temas de color, fuentes y RTL se persisten en `localStorage`.
-4. La barra superior muestra cerrar sesion en Home y agrega descarga cuando hay album activo.
-5. El logo se mantiene como Pixitor y cambia de contraste por CSS segun tema.
-6. El fondo interactivo pausa en pestañas ocultas, limita su frecuencia a 30 FPS y actualiza el color de glifos sin reconstruir la simulacion al cambiar de tema.
-7. El panel de acceso por token usa spinner inline, conserva el formulario ante errores y presenta WordPress como credito discreto.
+| Método y ruta | Permiso o entrada | Resultado |
+| --- | --- | --- |
+| `GET public_config.php` | Público | Configuración JavaScript del cliente |
+| `POST token_validate.php` | Campo `token` de galería | Valida el acceso de lectura |
+| `GET check_token.php` | Cookie de sesión | Estado de lectura y bloqueo |
+| `POST upload_token_validate.php` | Campo `token` de subida | Valida el acceso de escritura |
+| `GET check_upload_token.php` | Cookie de sesión | Estado de escritura |
+| `GET menu.php` | Lectura | `groups` y `storage`. Sin sesión devuelve `groups: []` |
+| `GET home_slider.php` | Lectura, `limit` | Fotos y videos destacados |
+| `GET list.php` | Lectura, `folder`, `offset`, `limit` | `total` e `items` de la carpeta |
+| `GET media.php` | Lectura, `path` | Imagen, miniatura o video. Admite rangos de bytes en videos |
+| `GET zip.php` | Lectura, `folder` | ZIP de los archivos directos de la carpeta |
+| `POST create_folder.php` | Escritura, `parent`, `name` | Crea una carpeta bajo el destino |
+| `POST upload.php` | Escritura, `folder`, `files[]` | Resultado del lote |
+| `POST delete_image.php` | Escritura, `path` | Elimina una foto o un video |
+| `POST delete_folder.php` | Escritura, `path`, `action` | `inspect` resume el contenido y `delete` borra el árbol |
+| `GET logout.php` | Cookie de sesión | Destruye la sesión y redirige al inicio |
 
 ## Operación
 
-### Agregar imágenes manual
+### Organizar los álbumes
 
-1. Copiar archivos dentro de `img/<album>/` o `img/<album>/<subcarpeta>/`.
-2. Abrir el album desde el menu.
-3. `php/list.php` detecta cambios y actualiza `.meta.json`.
-4. Los thumbnails faltantes se generan automaticamente.
-
-### Reemplazar imágenes
-
-Si reemplazas una imagen manteniendo el nombre, cambia `filemtime` o `filesize`; eso invalida la metadata y fuerza nuevo thumbnail.
-
-### Limpiar cache
-
-Para forzar regeneracion manual de un album, elimina su `.meta.json`. No borres `.thumbs/` salvo que necesites regenerar thumbnails completos.
-
-## Desarrollo
-
-1. Mantener PHP, sin frameworks.
-2. Mantener JS, no agregar bundlers para cambios puntuales.
-3. Preferir cambios pequenos y verificables.
-4. No enlazar `/img` directamente desde HTML/JS.
-5. No versionar `.env`, `vendor/`, imagenes privadas, thumbnails ni caches generados.
-6. Ejecutar `php -l php/<archivo>.php` al modificar endpoints PHP.
-7. Ejecutar `node --check js/<archivo>.js` al modificar JS.
-8. Revisar `.ia-context/` antes de cambios grandes.
-
-## Verificacion
-
-```bash
-php -l php/token_validate.php
-php -l php/upload_token_validate.php
-php -l php/delete_image.php
-node --check js/photo.js
-node --check js/script.js
+```text
+img/
+├── .htaccess
+├── .quota.lock
+└── Viajes/
+    ├── portada.jpg
+    ├── .meta.json
+    ├── .thumbs/
+    └── Lima/
+        └── Centro/
+            └── plaza.webp
 ```
 
-Validaciones manuales:
+En este ejemplo, `Viajes` y `Viajes/Lima/Centro` tienen fotos propias. `Lima` agrupa subcarpetas. El espacio de `Viajes` incluye todo el árbol, mientras que su ZIP solo contiene `portada.jpg` con el nombre interno que genera el servidor. El ZIP se crea en el directorio temporal y se elimina después de enviarlo.
 
-1. Login correcto e incorrecto.
-2. Bloqueo por 3 intentos fallidos.
-3. Navegacion Home y albums por hash.
-4. Carga infinita y Masonry.
-5. Subida, preview y eliminacion de imagenes.
-6. Descarga ZIP de album activo.
-7. Acceso directo a `/gallery/img/`, `/gallery/js/`, `/gallery/css/` y rutas inexistentes.
+### Videos MP4 y WebM
+
+En **Subir fotos y videos** se pueden mezclar ambos formatos con imágenes. En instalaciones existentes agrega `mp4,webm` a `UPLOAD_ALLOWED_EXTENSIONS` en el `.env` del servidor. Comprueba los límites de PHP antes de subir videos grandes.
+
+- La carpeta en `img/` define el álbum, incluso cuando está vacía. Al subir `viaje.mp4` a `Viajes/Lima`, el servidor guarda el original en `videos/Viajes/Lima/viaje.mp4`. Si importas por FTP, crea también `img/Viajes/Lima/`.
+- El servidor contrasta la extensión con el tipo MIME mediante Fileinfo. Conserva los originales sin transcodificación. Si el navegador no admite el códec, el reproductor ofrece la descarga.
+- El catálogo suma los dos directorios para calcular el espacio. `directCount` incluye todos los archivos del nivel y `videoCount` identifica cuántos son videos. El ZIP incluye ambos tipos. Borrar el álbum elimina también su carpeta de videos.
+- Para avanzar en la reproducción, el navegador pide rangos a `media.php`. Una petición válida con `Range: bytes=0-1023` recibe `206 Partial Content`. Un rango fuera del archivo devuelve `416`.
+
+### Mantenimiento y diagnóstico
+
+Antes de borrar una carpeta, revisa el resumen de archivos y subcarpetas y comprueba que exista una copia recuperable de los originales. Mantén los secretos fuera del repositorio. Para restaurar, recupera los originales y las reglas de acceso, configura el entorno y vuelve a abrir los álbumes para reconstruir los índices.
+
+| Síntoma | Qué comprobar |
+| --- | --- |
+| El portal vuelve a pedir el token | Host, ruta de la cookie, HTTPS, vigencia del permiso y duración de la sesión PHP |
+| Un álbum no aparece | Sesión válida, permisos de lectura, extensiones compatibles y presencia de archivos en la carpeta o sus descendientes |
+| Una foto reemplazada sigue igual | Fecha de modificación, tamaño, caché del navegador y `.meta.json`. Si faltan miniaturas, revisa GD y los permisos de `.thumbs/` |
+| La subida devuelve `413` | Si el cuerpo contiene `storage_limit`, libera espacio. En otros casos revisa la cantidad de archivos y los límites de PHP y del servidor web |
+| El recuento devuelve `503` | Permisos para recorrer `img/` y `videos/`, leer tamaños y abrir `.quota.lock` |
+| El ZIP falla | Comprueba que la carpeta tenga archivos directos, que `ZipArchive` esté disponible y que el directorio temporal tenga espacio |
+
+## Verificación
+
+Desde la raíz del proyecto, con PHP y Node.js instalados, ejecuta estas comprobaciones de sintaxis en PowerShell. Node.js solo interviene en la verificación.
+
+```powershell
+Get-ChildItem php -Filter *.php | ForEach-Object {
+    php -l $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Error en $($_.Name)" }
+}
+node --check js/photo.js
+if ($LASTEXITCODE -ne 0) { throw "Error en photo.js" }
+foreach ($file in 'script.js', 'motion.js', 'unlock.js', 'storage.js') {
+    Get-Content "js/$file" -Raw -Encoding UTF8 | node --input-type=module --check
+    if ($LASTEXITCODE -ne 0) { throw "Error en $file" }
+}
+git diff --check
+```
+
+### Pruebas de aceptación
+
+Usa una instalación de prueba con imágenes descartables.
+
+- [ ] Abrir un enlace directo sin sesión, validar el token y llegar al álbum solicitado. Cerrar sesión y comprobar que una petición nueva a `media.php` devuelve `401`.
+- [ ] Probar el bloqueo temporal de cada token y verificar que el permiso de lectura por sí solo no permita subir ni borrar.
+- [ ] Abrir un álbum de 33 fotos con páginas de 12. Confirmar que se cargan 12, 12 y 9 fotos sin duplicados.
+- [ ] Revisar el visor, el menú lateral y el desplazamiento en móvil. Abrir y cerrar los diálogos con teclado.
+- [ ] Crear una subcarpeta, subir dos archivos, reemplazar uno y comparar el uso del álbum con el total del panel.
+- [ ] Probar un lote que supere el espacio disponible. Esperar `413` con `storage_limit` y verificar que ningún archivo del lote se haya guardado.
+- [ ] Subir un MP4, un WebM y una foto juntos. Comprobar reproducción, avance, descarga y cuota. Repetir con un álbum solo de video.
+- [ ] Descargar el ZIP y comparar su contenido con las fotos directas del álbum. Comprobar por separado las subcarpetas.
+- [ ] Simular una carga fallida y recuperar el carrusel y el álbum con **Reintentar**.

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/storage.php';
+require_once __DIR__ . '/media_paths.php';
 $appConfig = appConfig();
 
 startAppSession();
@@ -39,27 +40,11 @@ if ($folder === '' || str_contains($folder, '..')) {
 }
 
 $quotaLock = lockGalleryStorage($imgRoot);
-$targetDir = $imgRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $folder);
-$targetReal = realpath($targetDir);
-
-if (!$targetReal || !str_starts_with($targetReal, $imgRoot . DIRECTORY_SEPARATOR)) {
+$targetReal = mediaDirectory($folder);
+if (!$targetReal) {
   http_response_code(403);
-  echo json_encode(['ok' => false, 'error' => 'Carpeta no permitida']);
+  echo json_encode(['ok' => false, 'error' => 'Elige un album existente.']);
   exit;
-}
-
-if (!is_dir($targetReal)) {
-  http_response_code(400);
-  echo json_encode(['ok' => false, 'error' => 'La carpeta no existe']);
-  exit;
-}
-
-foreach (explode(DIRECTORY_SEPARATOR, substr($targetReal, strlen($imgRoot) + 1)) as $part) {
-  if ($part === '' || $part[0] === '.') {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Elige un álbum visible.']);
-    exit;
-  }
 }
 
 if (empty($_FILES['files'])) {
@@ -73,7 +58,7 @@ $allowed = [
   'jpeg' => 'image/jpeg',
   'png' => 'image/png',
   'webp' => 'image/webp',
-];
+] + VIDEO_TYPES;
 $allowed = array_intersect_key($allowed, array_flip($appConfig['upload']['allowed_extensions']));
 
 $files = $_FILES['files'];
@@ -124,16 +109,33 @@ for ($i = 0; $i < $fileCount; $i++) {
     continue;
   }
 
-  $dest = $targetReal . DIRECTORY_SEPARATOR . basename($files['name'][$i]);
-  if (!is_uploaded_file($files['tmp_name'][$i]) || (@getimagesize($files['tmp_name'][$i])['mime'] ?? '') !== $allowed[$ext]) {
-    $errors[] = $files['name'][$i] . ': Imagen dañada o formato incorrecto';
+  $name = $files['name'][$i];
+  $tmp = $files['tmp_name'][$i];
+  $video = isset(VIDEO_TYPES[$ext]);
+  if ($name[0] === '.' || strpbrk($name, "/\\:\0") !== false || !is_uploaded_file($tmp)) {
+    $errors[] = 'Nombre o archivo no válido.';
     continue;
   }
+  if ($video && !class_exists('finfo')) {
+    $errors[] = 'Activa la extensión Fileinfo de PHP para subir videos.';
+    continue;
+  }
+  $mime = $video ? (new finfo(FILEINFO_MIME_TYPE))->file($tmp) : (@getimagesize($tmp)['mime'] ?? '');
+  if ($mime !== $allowed[$ext]) {
+    $errors[] = $name . ': Contenido o formato incorrecto';
+    continue;
+  }
+  $directory = $video ? mediaDirectory($folder, true, true) : $targetReal;
+  if (!$directory) {
+    $errors[] = 'No se pudo abrir la carpeta de videos. Revisa los permisos.';
+    continue;
+  }
+  $dest = $directory . DIRECTORY_SEPARATOR . $name;
   $pending[$i] = $dest;
 }
 
 $albums = [];
-$used = galleryUsage($imgRoot, $albums);
+$used = combinedUsage($imgRoot, $albums);
 $growth = 0;
 foreach ($pending as $i => $dest) {
   if (is_link($dest)) storageUnavailable();

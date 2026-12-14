@@ -2,6 +2,8 @@
 .htaccess
 /img/*
 !/img/.htaccess
+/videos/*
+!/videos/.htaccess
 /vendor
 /node_modules
 *.zip
