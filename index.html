@@ -6,11 +6,11 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📷</text></svg>" />
     <title>Media PHPeitor</title>
     <link rel='stylesheet' href='./css/99ba356167535216dbcfd9ccb95ed2b7.css?v=3.4' type='text/css' media='all' />
-    <link rel='stylesheet' href='./css/index.css?v=5.52' type='text/css' media='all' />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/alertify.min.css"/>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/themes/default.min.css"/>
-    <script type='text/javascript' src='./js/index.js?v=3.5'></script>
-    <script type='text/javascript' src='./php/public_config.php?v=1.0'></script>
+    <link rel='stylesheet' href='./css/index.css?v=5.61' type='text/css' media='all' />
+    <link rel="stylesheet" href="./css/alertify.min.css"/>
+    <link rel="stylesheet" href="./css/alertify-default.min.css"/>
+    <script type='text/javascript' src='./js/index.js?v=3.6'></script>
+    <script type='text/javascript' src='./php/public_config.php?v=1.1'></script>
 </head>
 <body class="page-template-default page page-id-84 page-child parent-pageid-10 wp-embed-responsive pinhole-v_1_8_2">
     <div id="interactive-background" aria-hidden="true"></div>
@@ -51,7 +51,7 @@
                         <span class="site-title h1">
                             <a href="#" rel="home">
                                 <img class="pinhole-logo"
-                                    src="./resources/phpeitor-pixsvg.svg?v=3"
+                                    src="./resources/phpeitor-pixsvg.svg?v=4"
                                     alt="Media · PHPeitor">
                             </a>
                         </span>
@@ -97,7 +97,7 @@
                     <div class="pinhole-site-branding">
                         <span class="site-title h1">
                             <a href="#" rel="home">
-                                <img class="pinhole-logo" src="./resources/phpeitor-pixsvg.svg?v=3" alt="Media · PHPeitor">
+                                <img class="pinhole-logo" src="./resources/phpeitor-pixsvg.svg?v=4" alt="Media · PHPeitor">
                             </a>
                         </span>
                     </div>
@@ -214,20 +214,22 @@
                     <form id="mc-embedded-subscribe-form" class="validate"
                         method="post" name="mc-embedded-subscribe-form" novalidate="">
                         <div id="mc_embed_signup_scroll">
-                            <p class="token-intro" id="token-help">Ingresa tu token de acceso para continuar.</p>
-                            <div class="mc-field-group" style="margin-bottom: 15px;">
-                                <input id="token" class="required token" name="token" type="password" value=""
-                                    placeholder="F27e$qF3fuyRB2" maxlength="33" autocomplete="current-password"
-                                    aria-describedby="token-help" required />
-                            </div>
-                            <div class="mailchimp-hidden" style="position: absolute; left: -5000px;" aria-hidden="true">
-                                <input tabindex="-1" name="token" type="password" value="" />
-                            </div>
-                            <div class="clear sub-menu">
-                                <button id="btn_token" class="token-submit" name="btn_token" type="submit">
-                                    <span class="token-button-label">Ingresar</span>
-                                    <span class="token-submit-spinner" aria-hidden="true"></span>
-                                </button>
+                            <label for="token" class="token-intro" id="token-help">Token de acceso</label>
+                            <div class="access-row">
+                                <div class="mc-field-group" style="margin-bottom: 15px;">
+                                    <input id="token" class="required token" name="token" type="password" value=""
+                                        placeholder="Escribe tu token" aria-label="Token de acceso" maxlength="33" autocomplete="current-password"
+                                        enterkeyhint="go" aria-describedby="mce-responses" required />
+                                </div>
+                                <div class="mailchimp-hidden" style="position: absolute; left: -5000px;" aria-hidden="true">
+                                    <input tabindex="-1" name="token" type="password" value="" />
+                                </div>
+                                <div class="clear sub-menu">
+                                    <button id="btn_token" class="token-submit" name="btn_token" type="submit">
+                                        <span class="token-button-label">Ingresar</span>
+                                        <span class="token-submit-spinner" aria-hidden="true"></span>
+                                    </button>
+                                </div>
                             </div>
                             <div id="mce-responses" class="clear upload-status" role="status" aria-live="polite" style="margin: 10px 0 0;"></div>
                         </div>
@@ -357,10 +359,10 @@
                 data-url="./css/rtl.css">RTL (right to left) mode</label>
     </div>
 
-    <div id="upload-modal" class="upload-modal">
+    <div id="upload-modal" class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
         <div class="upload-modal-content">
-            <span class="upload-modal-close">&times;</span>
-            <h3>Subir imágenes</h3>
+            <button type="button" class="upload-modal-close" aria-label="Cerrar">&times;</button>
+            <h3 id="upload-title">Subir imágenes</h3>
             <div id="upload-token-section">
                 <p style="margin-bottom:15px">Ingresa el token de subida para habilitar la carga de imágenes.</p>
                 <div class="upload-field">
@@ -368,31 +370,31 @@
                     <input type="password" id="upload-token-input" placeholder="Ingresa el token" maxlength="33" required>
                 </div>
                 <button type="button" id="btn-upload-token" class="upload-btn">Validar token</button>
-                <div id="upload-token-status" class="upload-status" style="margin-top:10px"></div>
+                <div role="status" id="upload-token-status" class="upload-status" style="margin-top:10px"></div>
             </div>
             <div id="upload-form-section" style="display:none">
                 <form id="upload-form" novalidate>
                     <div class="upload-tabs">
-                        <button type="button" class="upload-tab active" data-mode="existing"><i class="fa fa-folder-open"></i> Album existente</button>
+                        <button type="button" class="upload-tab active" data-mode="existing"><i class="fa fa-folder-open"></i> Álbum existente</button>
                         <button type="button" class="upload-tab" data-mode="new"><i class="fa fa-plus-circle"></i> Crear nuevo</button>
                     </div>
 
                     <div id="upload-mode-existing" class="upload-mode-panel active">
                         <div class="upload-field">
                             <select id="upload-folder" class="upload-native-select" aria-hidden="true" tabindex="-1">
-                                <option value="">-- Elige un album --</option>
+                                <option value="">-- Elige un álbum --</option>
                             </select>
                             <div class="upload-combobox" data-upload-combobox>
                                 <button type="button" class="upload-combobox-trigger" id="upload-folder-trigger" aria-haspopup="listbox" aria-expanded="false">
-                                    <span class="upload-combobox-value">Buscar o seleccionar album</span>
+                                    <span class="upload-combobox-value">Buscar o seleccionar álbum</span>
                                     <i class="fa fa-chevron-down" aria-hidden="true"></i>
                                 </button>
                                 <div class="upload-combobox-panel" id="upload-folder-panel">
                                     <div class="upload-combobox-search-wrap">
                                         <i class="fa fa-search" aria-hidden="true"></i>
-                                        <input type="search" id="upload-folder-search" class="upload-combobox-search" placeholder="Buscar album..." autocomplete="off">
+                                        <input type="search" id="upload-folder-search" class="upload-combobox-search" placeholder="Buscar álbum..." autocomplete="off">
                                     </div>
-                                    <div id="upload-folder-results" class="upload-combobox-results" role="listbox" aria-label="Albums existentes"></div>
+                                    <div id="upload-folder-results" class="upload-combobox-results" role="listbox" aria-label="Álbumes existentes"></div>
                                 </div>
                             </div>
                             <button type="button" id="btn-delete-upload-folder" class="folder-delete-button" hidden>
@@ -405,7 +407,7 @@
 
                     <div id="upload-mode-new" class="upload-mode-panel" hidden>
                         <div class="upload-field">
-                            <label for="new-album-name">Nombre del nuevo album</label>
+                            <label for="new-album-name">Nombre del nuevo álbum</label>
                             <input type="text" id="new-album-name" placeholder="ej: Emma">
                         </div>
                     </div>
@@ -426,15 +428,16 @@
                         <label class="upload-dropzone" for="upload-files" id="upload-dropzone">
                             <input type="file" id="upload-files" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp" required>
                             <span class="upload-dropzone-icon"><i class="fa fa-cloud-upload"></i></span>
-                            <span class="upload-dropzone-title">Arrastra imagenes aqui o haz clic para elegir</span>
-                            <span class="upload-dropzone-subtitle" id="upload-file-summary">Sin archivos seleccionados</span>
+                            <span class="upload-dropzone-title">Elige imágenes o arrástralas aquí</span>
+                            <span class="upload-dropzone-subtitle" aria-live="polite" id="upload-file-summary">Sin archivos seleccionados</span>
                         </label>
-                        <div class="upload-hint">Formatos permitidos: JPG, PNG, WebP</div>
+                        <div class="upload-hint" id="upload-limits">JPG, PNG, WebP</div>
                     </div>
+                    <div id="upload-selection-feedback" role="status"></div>
                     <div id="upload-preview" class="upload-preview"></div>
                     <button type="submit" id="btn-upload" class="upload-btn"><i class="fa fa-upload"></i> Subir</button>
                 </form>
-                <div id="upload-status" class="upload-status"></div>
+                <div role="status" id="upload-status" class="upload-status"></div>
             </div>
         </div>
         <div id="upload-progress" class="upload-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
@@ -442,6 +445,7 @@
                 <span class="upload-progress-spinner" aria-hidden="true"></span>
                 <p class="upload-progress-title" id="upload-progress-title">Preparando tus imágenes</p>
                 <p class="upload-progress-detail" id="upload-progress-detail">Estamos dejando todo listo para la carga.</p>
+                <progress id="upload-meter" max="100" aria-label="Transferencia" hidden></progress>
                 <ol class="upload-progress-steps" aria-hidden="true">
                     <li data-upload-step="prepare" class="active">Preparando</li>
                     <li data-upload-step="send">Enviando</li>
@@ -453,7 +457,8 @@
 
     <script type='text/javascript' src='./js/3db7b96f0fed40b32895b2f114cc7756.js'></script>
     <script type='module' src='./js/script.js?v=1.4'></script>
-    <script type='text/javascript' src='./js/photo.js?v=6.28'></script>
-    <script src="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/alertify.min.js"></script>
+    <script src='./js/gsap.min.js'></script>
+    <script type='text/javascript' src='./js/photo.js?v=6.37'></script>
+    <script src="./js/alertify.min.js"></script>
 </body>
 </html>

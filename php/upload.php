@@ -68,6 +68,7 @@ $allowed = array_intersect_key($allowed, array_flip($appConfig['upload']['allowe
 
 $files = $_FILES['files'];
 $uploaded = 0;
+$savedIndices = [];
 $errors = [];
 $fileCount = is_array($files['name']) ? count($files['name']) : 1;
 $maxFileSizeBytes = $appConfig['upload']['max_file_size_mb'] * 1024 * 1024;
@@ -91,49 +92,37 @@ function uploadErrorMessage(int $code): string {
   };
 }
 
-if (is_array($files['name'])) {
-  $total = count($files['name']);
-  for ($i = 0; $i < $total; $i++) {
-    if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-      $errors[] = $files['name'][$i] . ': ' . uploadErrorMessage((int)$files['error'][$i]);
-      continue;
-    }
-
-    if ($maxFileSizeBytes > 0 && (int)$files['size'][$i] > $maxFileSizeBytes) {
-      $errors[] = $files['name'][$i] . ': El archivo excede el maximo de ' . $appConfig['upload']['max_file_size_mb'] . ' MB';
-      continue;
-    }
-
-    $ext = strtolower(pathinfo($files['name'][$i], PATHINFO_EXTENSION));
-    if (!isset($allowed[$ext])) {
-      $errors[] = $files['name'][$i] . ': Tipo de archivo no permitido';
-      continue;
-    }
-
-    $dest = $targetReal . DIRECTORY_SEPARATOR . basename($files['name'][$i]);
-    if (move_uploaded_file($files['tmp_name'][$i], $dest)) {
-      $uploaded++;
-    } else {
-      $errors[] = $files['name'][$i] . ': No se pudo guardar';
-    }
+// Unificar envíos individuales y múltiples para validar cada archivo una sola vez.
+if (!is_array($files['name'])) {
+  $files = array_map(static fn($value) => [$value], $files);
+}
+for ($i = 0; $i < $fileCount; $i++) {
+  if ($files['error'][$i] !== UPLOAD_ERR_OK) {
+    $errors[] = $files['name'][$i] . ': ' . uploadErrorMessage((int)$files['error'][$i]);
+    continue;
   }
-} else {
-  if ($files['error'] !== UPLOAD_ERR_OK) {
-    $errors[] = $files['name'] . ': ' . uploadErrorMessage((int)$files['error']);
-  } elseif ($maxFileSizeBytes > 0 && (int)$files['size'] > $maxFileSizeBytes) {
-    $errors[] = $files['name'] . ': El archivo excede el maximo de ' . $appConfig['upload']['max_file_size_mb'] . ' MB';
+
+  if ($maxFileSizeBytes > 0 && (int)$files['size'][$i] > $maxFileSizeBytes) {
+    $errors[] = $files['name'][$i] . ': El archivo excede el maximo de ' . $appConfig['upload']['max_file_size_mb'] . ' MB';
+    continue;
+  }
+
+  $ext = strtolower(pathinfo($files['name'][$i], PATHINFO_EXTENSION));
+  if (!isset($allowed[$ext])) {
+    $errors[] = $files['name'][$i] . ': Tipo de archivo no permitido';
+    continue;
+  }
+
+  $dest = $targetReal . DIRECTORY_SEPARATOR . basename($files['name'][$i]);
+  if (!is_uploaded_file($files['tmp_name'][$i]) || (@getimagesize($files['tmp_name'][$i])['mime'] ?? '') !== $allowed[$ext]) {
+    $errors[] = $files['name'][$i] . ': Imagen dañada o formato incorrecto';
+    continue;
+  }
+  if (move_uploaded_file($files['tmp_name'][$i], $dest)) {
+    $savedIndices[] = $i;
+    $uploaded++;
   } else {
-    $ext = strtolower(pathinfo($files['name'], PATHINFO_EXTENSION));
-    if (!isset($allowed[$ext])) {
-      $errors[] = $files['name'] . ': Tipo de archivo no permitido';
-    } else {
-      $dest = $targetReal . DIRECTORY_SEPARATOR . basename($files['name']);
-      if (move_uploaded_file($files['tmp_name'], $dest)) {
-        $uploaded++;
-      } else {
-        $errors[] = $files['name'] . ': No se pudo guardar';
-      }
-    }
+    $errors[] = $files['name'][$i] . ': No se pudo guardar';
   }
 }
 
@@ -146,5 +135,6 @@ if ($uploaded > 0 && file_exists($cacheFile)) {
 echo json_encode([
   'ok' => count($errors) === 0,
   'uploaded' => $uploaded,
+  'savedIndices' => $savedIndices,
   'errors' => $errors,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

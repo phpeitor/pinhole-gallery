@@ -1332,10 +1332,10 @@ body.theme-color-4 {
 }
 
 #pinhole-header .pinhole-site-branding img.pinhole-logo {
-    width: min(280px, 65vw) !important;
-    max-width: min(280px, 65vw) !important;
+    width: min(232px, 53vw) !important;
+    max-width: min(232px, 53vw) !important;
     height: auto !important;
-    max-height: 56px !important;
+    max-height: 46px !important;
     object-fit: contain;
 }
 
@@ -3443,23 +3443,6 @@ body.home-intro .home-hero-slide {
     box-shadow: 0 22px 60px rgba(0, 0, 0, .42);
 }
 
-body.home-intro .home-hero-slide.is-prev,
-body.home-intro .home-hero-slide.is-next {
-    z-index: 1;
-    opacity: .68;
-    visibility: visible;
-    filter: saturate(.78) brightness(.78);
-    pointer-events: none;
-}
-
-body.home-intro .home-hero-slide.is-prev {
-    transform: translateX(-22%) rotate(-7deg) scale(.88);
-}
-
-body.home-intro .home-hero-slide.is-next {
-    transform: translateX(22%) rotate(7deg) scale(.88);
-}
-
 body.home-intro .home-hero-slide.is-active {
     z-index: 3;
     opacity: 1;
@@ -3497,4 +3480,341 @@ body.home-intro .home-hero-slider.is-guest-video {
     .home-story-avatar,
     .home-hero-slide,
     .home-story-nav { transition: none !important; }
+}
+
+/* Portada y acceso */
+/* El acceso integrado no necesita el bloqueo de scroll del panel lateral. */
+body.home-intro.pinhole-lock:not(.pinhole-sidebar-open):not(.pinhole-unlocking) {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    padding-right: 0;
+}
+body.home-intro .section-header,
+body.home-intro.pinhole-lock .pinhole-header-sticky,
+body.home-intro.pinhole-lock .pinhole-sticky-bottom,
+body.home-intro.pinhole-lock .pinhole-token-trigger,
+body.home-intro .home-hero::before { display:none !important }
+body.home-intro .pinhole-gallery .home-hero {
+    max-width:1160px;
+    width:min(1160px,94%);
+    margin:3vh auto 48px;
+    padding:clamp(32px,5vw,76px);
+    background:radial-gradient(ellipse at 90% 80%,#513b73,transparent 56%),linear-gradient(120deg,#201d2c,#292238);
+    border:1px solid #ffffff21;
+    border-radius:36px;
+    font-family:"Segoe UI",sans-serif;
+    color:#faf7ff;
+}
+.home-hero .home-welcome-kicker {
+    display:inline-flex;
+    gap:10px;
+    align-items:center;
+    color:#ccff95;
+    font:600 12px/1.5 monospace;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+}
+body.home-intro .home-welcome h2 {
+    margin:20px 0 0;
+    font:650 clamp(40px,4.7vw,68px)/1.02 "Segoe UI",sans-serif;
+    letter-spacing:-.06em;
+    color:#fffaf1;
+}
+body.home-intro .home-welcome h2 span {
+    display:block;
+    font:italic 1.14em/.99 Georgia,serif;
+    letter-spacing:-.045em;
+    color:#ceb1ff;
+}
+.home-hero .home-welcome > p {
+    font:400 17px/1.55 "Segoe UI",sans-serif;
+    color:#c8c2d5;
+    max-width:100%;
+    text-wrap:balance;
+    margin:20px 0 28px;
+}
+.home-welcome #mc-embedded-subscribe-form {
+    width:100%;
+    max-width:clamp(320px,var(--video-width,380px),420px);
+    margin:0;
+    text-align:left;
+}
+.home-welcome #token-help {
+    display:block;
+    margin-bottom:8px;
+    color:#efeaf7;
+    font:600 14px/1.4 "Segoe UI",sans-serif;
+}
+.home-welcome .access-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    padding:5px;
+    background:#161320;
+    border:1px solid #70667e;
+    border-radius:16px;
+    transition:border-color .2s,box-shadow .2s;
+}
+.home-welcome .access-row:focus-within {
+    border-color:#d3b8ff;
+    box-shadow:0 0 0 3px #c9aaff26;
+}
+.home-welcome .access-row:has(.input-error) { border-color:#ff789e }
+.home-welcome .access-row > .mc-field-group,
+.home-welcome .access-row > .sub-menu { min-width:0; margin:0 !important; padding:0 }
+.home-welcome #token, .home-welcome #btn_token {
+    box-sizing:border-box;
+    width:100%;
+    height:46px !important;
+    margin:0 !important;
+    padding:0 12px !important;
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    color:white !important;
+    font:400 16px "Segoe UI",sans-serif !important;
+    text-transform:none !important;
+}
+.home-welcome #token { outline:none; min-width:0 }
+.home-welcome #token::placeholder { color:#b6aec4; opacity:1 }
+.home-welcome #btn_token {
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:0 !important;
+    padding:0 clamp(12px,1.5vw,22px) !important;
+    background:#c9aaff !important;
+    color:#21162e !important;
+    border-radius:11px !important;
+    font:650 15px "Segoe UI",sans-serif !important;
+    cursor:pointer;
+    transition:background .2s;
+}
+.home-welcome #btn_token:hover { background:#dfccff !important }
+.home-welcome #btn_token:focus-visible { outline:2px solid #fff !important; outline-offset:2px }
+.home-welcome #mce-responses:empty { display:none }
+.home-welcome #mce-responses { font:14px/1.45 "Segoe UI",sans-serif }
+.home-welcome #mce-responses { color:#ffbdcd; padding:0 }
+.home-welcome #mce-responses .error,
+.home-welcome #mce-responses .info {
+    margin:0;
+    padding:4px 0;
+    border:0;
+    background:transparent;
+    color:inherit;
+}
+.home-welcome #mce-responses .info { color:#dfd2f6 }
+.memory-stack { position:relative; width:100%; min-width:0; display:grid; justify-items:center; perspective:1000px }
+body.home-intro .memory-stack .home-hero-slider.is-guest-video {
+    max-width:100%;
+    margin:0;
+    border:4px solid #fffaf2;
+    border-radius:28px;
+    box-shadow:0 22px 44px #12091e66,12px -12px #bc9af2,22px -22px #9071bf;
+}
+.memory-knot { position:absolute; left:-13%; bottom:-14%; width:42%; aspect-ratio:1; pointer-events:none; z-index:4 }
+.memory-knot canvas { width:100%; height:100% }
+.memory-play { position:absolute; z-index:5; bottom:14px; right:14px; background:#21192eef; color:white; width:44px; height:44px; border:none; border-radius:50%; cursor:pointer }
+@media(max-width:800px){
+    body.home-intro .pinhole-gallery .home-hero { grid-template-columns:100%; width:94%; padding:30px 22px 46px; gap:46px; margin-top:12px; border-radius:24px }
+    .home-hero .home-welcome { text-align:left; width:100%; max-width:460px; margin:auto }
+    .home-hero .home-welcome > p { font-size:16px; margin:14px 0 }
+    .memory-stack { width:88%; max-width:440px }
+}
+body.home-intro .home-hero-visual, .memory-stack { grid-template-columns:minmax(0,1fr); min-width:0 }
+body.home-intro .home-welcome-kicker i { font-family:FontAwesome }
+body.home-intro.show-interactive-background #interactive-background canvas { opacity:.035 }
+
+.home-welcome #btn_token:disabled { opacity:.7; cursor:wait }
+body.home-intro .memory-stack .memory-play { font:700 16px Arial; padding:0; color:white; background:#21192eef; border-radius:50% }
+@media(max-width:800px){
+    body.home-intro .memory-stack .home-hero-slider.is-guest-video { box-shadow:6px -6px #bc9af2,11px -11px #9071bf }
+}
+body.home-intro .memory-stack button.memory-play {
+    min-width:44px !important;
+    width:44px !important;
+    height:44px !important;
+    border-radius:50% !important;
+    line-height:1 !important;
+}
+@media(max-width:800px){
+    body.home-intro .pinhole-gallery .home-hero { width:100%; margin-inline:auto }
+    body.home-intro .home-welcome { min-width:0 }
+    .home-welcome #mc-embedded-subscribe-form { max-width:380px }
+    body.home-intro .home-welcome h2 { font-size:clamp(32px,9vw,46px) }
+    body.home-intro .pinhole-gallery .home-hero {
+        padding-inline:clamp(16px,5vw,32px);
+        gap:36px;
+    }
+}
+body.home-intro.home-story-ready .home-hero-slide { border-radius:22px; overflow:hidden }
+body.home-intro.home-story-ready .home-story-nav { border-radius:50% !important; min-width:44px !important }
+
+/* Acceso compacto. El contenido adicional sigue en el flujo de la página. */
+@media (max-width:800px), (max-height:740px) {
+    body.home-intro.pinhole-lock .pinhole-gallery .home-hero {
+        padding-block:clamp(16px, 2.6svh, 28px);
+        gap:24px;
+        margin-block:4px 20px;
+    }
+    .pinhole-lock .home-welcome-kicker { margin:0; padding:0 }
+    body.home-intro.pinhole-lock .home-welcome h2 { margin-top:10px; font-size:clamp(30px, 8vw, 42px) }
+    .pinhole-lock .home-welcome > p { margin:10px 0; font-size:15px; line-height:1.4 }
+    .home-welcome #token, .home-welcome #btn_token { height:44px !important }
+    .pinhole-lock .memory-play { bottom:5px; right:5px }
+}
+@media (max-width:800px) {
+    .pinhole-lock .memory-stack { width:96%; max-width:clamp(168px, 100svh - 380px, 380px) }
+    body.home-intro.pinhole-lock .home-welcome { max-width:380px }
+}
+@media (max-width:800px) and (max-height:700px), (max-height:540px) {
+    .pinhole-lock .home-welcome > p { display:none }
+    .pinhole-lock .home-welcome #token-help { margin-top:10px }
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:480px) {
+    body.home-intro.pinhole-lock .pinhole-gallery .home-hero {
+        grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr);
+        padding:16px 22px;
+    }
+    .pinhole-lock .home-welcome-kicker { display:none }
+    body.home-intro.pinhole-lock .home-welcome h2 { margin:0; font-size:clamp(22px, 4vw, 26px) }
+    .pinhole-lock .memory-stack { max-width:190px }
+}
+
+/* Inicio privado */
+body.home-intro.has-token .pinhole-gallery .home-hero {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    margin-block:12px 26px;
+    padding:clamp(24px,4svh,48px) clamp(24px,4vw,56px);
+    gap:clamp(20px,4vw,52px);
+}
+body.home-intro.has-token .home-welcome { min-width:0 }
+body.home-intro.has-token .home-welcome h2 {
+    margin:14px 0 0;
+    font-size:clamp(42px,4.6vw,68px);
+}
+body.has-token .home-welcome > p { margin:14px 0 22px; font-size:16px }
+.home-album-heading { justify-content:flex-start; gap:8px; margin-bottom:8px; font:600 15px/1.4 "Segoe UI",sans-serif }
+.home-album-heading > span:last-child { color:#d8c6ff; font-size:13px }
+.home-album-rail { gap:8px; padding:6px 4px; scroll-snap-type:x proximity }
+.home-album-link { flex:0 0 76px; min-width:0; scroll-snap-align:start }
+.home-album-name { font:500 12px/1.3 "Segoe UI",sans-serif; color:#eee9f7 }
+.home-story-avatar { width:58px; height:58px; border:1px solid #ffffff30; background:#ffffff09; box-shadow:none }
+.home-story-avatar > span { width:48px; height:48px }
+.home-story-avatar .home-story-emoji { width:100%; height:100% }
+body.home-intro.has-token .memory-stack { width:100%; max-width:none }
+body.home-intro.has-token .memory-stack .home-hero-slider {
+    width:100%;
+    height:auto;
+    max-width:none;
+    max-height:clamp(420px,100svh - 240px,620px);
+    aspect-ratio:4/5;
+    margin:0 auto;
+    border-radius:22px;
+}
+body.home-intro.has-token .home-slider-deck { width:100%; height:100% }
+body.home-intro.has-token .home-story-count { border-radius:20px; padding:6px 10px; font:bold 12px/1.2 monospace }
+body.home-intro.has-token .home-story-indicators { inset:16px 20px auto }
+body.home-intro.has-token .home-story-indicators i { border-radius:4px; box-shadow:0 1px 3px #130c2344 }
+body.home-intro.has-token .home-story-nav:disabled { display:none }
+body.home-intro.has-token .memory-stack .home-hero-slider:has(.home-hero-slider-empty) {
+    aspect-ratio:auto;
+    padding:32px 16px;
+    background:#ffffff08;
+    border:1px dashed #ffffff38;
+}
+.has-token .home-hero-slider-empty { color:#eee9f7; font-size:15px }
+@media(max-width:800px) {
+    body.has-token #pinhole-header .pinhole-site-branding img.pinhole-logo {
+        width:min(40vw,180px) !important;
+        max-width:100% !important;
+    }
+    body.home-intro.has-token .pinhole-gallery .home-hero { grid-template-columns:100%; margin-top:4px; padding:20px clamp(14px,4vw,32px) 24px; gap:16px }
+    body.home-intro.has-token .home-welcome,
+    body.home-intro.has-token .memory-stack { max-width:540px }
+    body.home-intro.has-token .home-welcome h2 { margin:0 0 16px; font-size:clamp(28px,8vw,40px) }
+    body.home-intro.has-token .home-welcome h2 span { display:inline }
+    body.has-token .home-welcome-kicker, body.has-token .home-welcome > p { display:none }
+    .home-album-link { flex-basis:64px; gap:5px }
+    .home-album-heading { margin:0; font-size:14px }
+    .home-story-avatar { width:48px; height:48px }
+    .home-story-avatar > span { width:40px; height:40px }
+    body.home-intro.has-token .memory-stack .home-hero-slider { max-height:max(260px,100svh - 290px) }
+}
+@media(max-width:800px) and (max-height:700px) {
+    body.home-intro.has-token .pinhole-gallery .home-hero { padding-block:14px; gap:10px }
+    body.home-intro.has-token .home-welcome h2 { margin-bottom:8px }
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px) {
+    body.home-intro.has-token .pinhole-gallery .home-hero { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px; margin-top:0 }
+    body.home-intro.has-token .memory-stack .home-hero-slider { max-height:max(210px,100svh - 180px) }
+    body.has-token .home-welcome > p, body.has-token .home-welcome-kicker { display:none }
+    body.home-intro.has-token .home-welcome h2 { font-size:28px; margin:0 0 12px }
+    body.home-intro.has-token .home-welcome h2 span { display:inline }
+}
+
+/* Subida de imágenes */
+#upload-modal .upload-modal-content {
+    width:min(640px,100%);
+    max-height:94dvh;
+    padding:clamp(16px,3vw,28px);
+    border:1px solid #494356;
+    border-radius:22px;
+    box-shadow:0 22px 80px #08051066;
+    font:400 15px/1.45 "Segoe UI",sans-serif;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#746689 transparent;
+}
+#upload-title { margin:0 44px 20px 0; font:650 24px/1.25 "Segoe UI",sans-serif; letter-spacing:-.03em; text-transform:none }
+#upload-modal .upload-modal-close {
+    display:grid; place-items:center; width:40px; min-width:40px; height:40px; padding:0;
+    top:12px; right:12px; border-radius:50%; background:#ffffff0a; color:#ebe3fc; font:24px/1 Arial;
+}
+#upload-modal button:not(.upload-modal-close), #upload-modal label, #upload-modal input,
+#upload-modal .upload-hint, #upload-modal .upload-combobox-value {
+    font-family:"Segoe UI",sans-serif; text-transform:none; letter-spacing:normal;
+}
+#upload-modal .upload-tabs { border-radius:14px; padding:4px }
+#upload-modal .upload-tab { font-size:14px; min-height:44px; padding:8px; border-radius:10px }
+#upload-modal .upload-combobox-trigger, #upload-modal input:not([type=file]) { border-radius:12px; min-height:46px; font-size:16px }
+#upload-modal .upload-combobox-value { font-size:15px }
+#upload-modal .upload-hint { font-size:12px; color:#c4bdcf; line-height:1.45 }
+#upload-form .folder-level-heading { display:none }
+#upload-form #subfolder-field { margin:0; padding:0; border:none; gap:0 }
+#upload-form .folder-level-add { min-height:42px; width:fit-content; margin:0; padding:4px; border:none; background:none; color:#d7bdff; font-size:14px }
+#upload-modal .upload-dropzone { min-height:126px; padding:14px; border-radius:16px; border-color:#8b739f; gap:5px }
+#upload-modal .upload-dropzone-icon { height:36px; width:36px; border-radius:12px }
+#upload-modal .upload-dropzone-title { font-size:15px; max-width:none; margin:0 }
+#upload-modal .upload-dropzone-subtitle { font-size:13px; color:#c9bfd9 }
+#upload-preview:empty { display:none }
+#upload-preview { margin:0; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)) }
+#upload-preview .upload-preview-item { background:#17151f; border-color:#494356 }
+#upload-preview .upload-preview-item span { color:#eee8f8; font:12px "Segoe UI",sans-serif }
+#upload-preview .upload-preview-remove { opacity:1; visibility:visible; width:36px; height:36px; min-width:36px; border-radius:50%; background:#17151fd9; color:white }
+#upload-modal .upload-btn { border-radius:12px; border:0; box-shadow:none; background:#c5a8ff; color:#20172e; font-size:16px; font-weight:650; margin:4px 0 0 }
+#upload-modal .upload-btn:hover { background:#d7c0ff; transform:none }
+#upload-modal :focus-visible { outline:2px solid #e6d4ff; outline-offset:2px }
+#upload-selection-feedback:empty { display:none }
+#upload-selection-feedback, #upload-status:not(:empty) { color:#ffbbce; margin:6px 0; font-size:14px; overflow-wrap:anywhere }
+#upload-preview .preview-unavailable img { color:#ffbbce; font:12px "Segoe UI",sans-serif; padding-top:36px }
+#upload-modal .upload-modal-content .upload-modal-close { border-radius:50% !important; background:#ffffff0a !important }
+.upload-modal-active .ajs-dialog, #upload-modal .upload-progress-card {
+    border-radius:18px !important;
+    box-shadow:0 20px 60px #0005 !important;
+    overflow-wrap:anywhere;
+    font:15px/1.5 "Segoe UI",sans-serif;
+}
+.upload-modal-active .ajs-dialog .ajs-header { border-radius:16px 16px 0 0; font:650 19px "Segoe UI",sans-serif }
+.upload-modal-active .ajs-dialog .ajs-footer { border-radius:0 0 16px 16px }
+.upload-modal-active .ajs-dialog .ajs-button { font:600 15px "Segoe UI",sans-serif !important; text-transform:none; border-radius:10px !important; min-height:44px }
+#upload-meter { width:100%; accent-color:#c5a8ff; margin:12px 0 }
+.upload-review { max-height:28dvh; overflow:auto; margin:12px 0; overflow-wrap:anywhere; font-size:14px }
+@media(max-width:480px){
+    #upload-modal .upload-tab { font-size:13px; padding:6px 2px }
+    #upload-modal .upload-tab i { display:none }
+    #upload-modal .upload-modal-content { border-radius:18px }
+    #upload-title { font-size:21px }
+    #upload-modal .upload-dropzone-title { font-size:14px }
 }

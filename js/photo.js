@@ -90,8 +90,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   function setThemeLogo() {
     const useDarkInkLogo = activeColorThemeId === "default" || activeColorThemeId === "color-3";
     const logoSrc = useDarkInkLogo
-      ? "./resources/phpeitor-pixsvg.svg?v=3"
-      : "./resources/phpeitor-pixsvg-light.svg?v=1";
+      ? "./resources/phpeitor-pixsvg.svg?v=4"
+      : "./resources/phpeitor-pixsvg-light.svg?v=2";
     document.querySelectorAll(".pinhole-site-branding img").forEach(img => {
       if (!img.src.endsWith(logoSrc.replace("./", ""))) img.src = logoSrc;
       img.removeAttribute("srcset");
@@ -202,7 +202,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const btnToken = document.getElementById("btn_token");
     const tokenStatus = document.getElementById("mce-responses");
 
-    document.body.classList.add("pinhole-sidebar-open");
+    if (!galleryTokenForm.closest(".home-hero")) document.body.classList.add("pinhole-sidebar-open");
     input?.classList.add("input-error");
     setGalleryTokenLoading(false, "Bloqueado");
     if (btnToken) btnToken.disabled = true;
@@ -225,6 +225,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  galleryTokenInput?.addEventListener("input", () => {
+    galleryTokenInput.classList.remove("input-error");
+    galleryTokenInput.removeAttribute("aria-invalid");
+    if (galleryTokenStatus) galleryTokenStatus.textContent = "";
+  });
+
   galleryTokenForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = galleryTokenInput;
@@ -238,6 +244,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!token) {
         input.classList.add("input-error");
+        input.setAttribute("aria-invalid", "true");
+        if (tokenStatus) tokenStatus.textContent = "Escribe tu token para ingresar.";
         input.focus();
         return;
       }
@@ -262,20 +270,26 @@ document.addEventListener("DOMContentLoaded", async () => {
           notifyUploadError("Demasiados intentos. Intenta nuevamente en unos minutos.");
         } else {
           input.classList.add("input-error");
-          input.focus();
+          input.setAttribute("aria-invalid", "true");
           const message = data.attemptsLeft !== undefined
-            ? "Token invalido. Intentos restantes: " + data.attemptsLeft
-            : "Token invalido o expirado";
+            ? "Token inválido. Intentos restantes: " + data.attemptsLeft
+            : "Token inválido o vencido.";
           if (tokenStatus) {
             tokenStatus.innerHTML = '<span class="error"><i class="fa fa-info-circle" aria-hidden="true"></i> ' + message + '</span>';
           }
-          notifyUploadError(message);
+          if (!tokenStatus) notifyUploadError(message);
         }
       } catch (err) {
         console.error(err);
         if (tokenStatus) tokenStatus.innerHTML = '<span class="error"><i class="fa fa-info-circle" aria-hidden="true"></i> No se pudo validar. Revisa tu conexión e intenta de nuevo.</span>';
       } finally {
-        if (!keepLocked && !keepUnlocking) setGalleryTokenLoading(false);
+        if (!keepLocked && !keepUnlocking) {
+          setGalleryTokenLoading(false);
+          if (input.classList.contains("input-error")) {
+            input.focus();
+            input.select();
+          }
+        }
       }
     });
 
@@ -406,20 +420,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `<span class="menu-item-label">${safeTitle}</span><span class="menu-image-count" aria-hidden="true"><i class="fa fa-image"></i>${count.toLocaleString("es-ES")}</span>`;
   }
 
-  function renderEmojiSprite(className = "", index = Math.floor(Math.random() * 8)) {
-    // El GIF nuevo es una lámina irregular (no una grilla). Cada recorte es
-    // un cuadro de 200×200 centrado sobre uno de sus ocho stickers.
-    const stickers = [
-      [426, 270], [690, 270], [964, 270], [396, 505],
-      [941, 468], [427, 721], [678, 728], [971, 725]
-    ];
-    const safeIndex = Math.max(0, Math.min(stickers.length - 1, Number.parseInt(index, 10) || 0));
-    const [left, top] = stickers[safeIndex];
-    const x = (left / (1600 - 200)) * 100;
-    const y = (top / (1200 - 200)) * 100;
-    return `<span class="emoji-sprite ${className}" style="--emoji-x:${x}%;--emoji-y:${y}%" aria-hidden="true"></span>`;
-  }
-
   function registerRoute({ id, folder, title }) {
     const key = toRouteId(id);
     if (!key || !folder) return;
@@ -495,7 +495,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const groupHref = groupId ? `#${groupId}` : "#";
       const groupData = groupId
         ? ` data-folder="${groupFolder}" data-title="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`
-        : "";
+        : ` data-menu-group="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`;
 
       const children = renderMenuItems(group.items, group.group);
 
@@ -509,7 +509,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       return `
         <li class="${liClasses}">
-          <a href="${groupHref}"${groupData}${groupId ? "" : ` aria-label="${escapeHtml(groupAriaLabel)}"`}>${groupLabel}</a>
+          <a href="${groupHref}"${groupData}>${groupLabel}</a>
           ${hasChildren ? `<ul class="sub-menu">${children}</ul>` : ""}
         </li>
       `;
@@ -538,7 +538,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const groupHref = groupId ? `#${groupId}` : "#";
       const groupData = groupId
         ? ` data-folder="${groupFolder}" data-title="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`
-        : "";
+        : ` data-menu-group="${groupName}" aria-label="${escapeHtml(groupAriaLabel)}"`;
 
       const children = renderMenuItems(group.items, group.group);
 
@@ -552,7 +552,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       return `
         <li class="${liClasses}">
-          <a href="${groupHref}"${groupData}${groupId ? "" : ` aria-label="${escapeHtml(groupAriaLabel)}"`}>${groupLabel}</a>
+          <a href="${groupHref}"${groupData}>${groupLabel}</a>
           ${hasChildren ? `<ul class="sub-menu">${children}</ul>` : ""}
         </li>
       `;
@@ -711,17 +711,50 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  // Recortes de 200 × 200 en la lámina animada de 1600 × 1200.
+  const albumEmojis = [
+    [426, 270], [690, 270], [964, 270], [396, 505],
+    [941, 468], [427, 721], [678, 728], [971, 725]
+  ];
+
   function renderHomeAlbumRail() {
-    const parentAlbums = galleryMenuGroups.filter((group) => group.id && group.folder).slice(0, 12);
+    const findFirstChildAlbum = (items, path = []) => {
+      for (const item of items || []) {
+        const itemPath = [...path, String(item.title || "")].filter(Boolean);
+        if (item.id && item.folder) {
+          return {
+            id: item.id,
+            folder: item.folder,
+            title: itemPath.join(" ")
+          };
+        }
+        const nested = findFirstChildAlbum(item.children, itemPath);
+        if (nested) return nested;
+      }
+      return null;
+    };
+
+    const parentAlbums = galleryMenuGroups.map((group) => {
+      if (group.id && group.folder) {
+        return { group, destination: { id: group.id, folder: group.folder, title: String(group.group || group.id) } };
+      }
+      const firstChild = findFirstChildAlbum(group.items);
+      return firstChild ? { group, destination: firstChild } : null;
+    }).filter(Boolean).slice(0, 12);
     if (parentAlbums.length === 0) return "";
 
-    const albumLinks = parentAlbums.map((group, index) => {
+    const albumLinks = parentAlbums.map(({ group, destination }, index) => {
       const title = String(group.group || group.id);
+      const [x, y] = albumEmojis[index % albumEmojis.length];
+      const destinationTitle = [title, destination.title].filter((part, partIndex) => partIndex === 0 || part !== title).join(" ");
       return `
-        <a class="home-album-link story-tone-${index % 6}" href="#${escapeHtml(group.id)}"
-           data-folder="${escapeHtml(group.folder)}" data-title="${escapeHtml(title)}"
-           aria-label="Abrir álbum ${escapeHtml(title)}">
-          <span class="home-story-avatar" aria-hidden="true"><span>${renderEmojiSprite("home-story-emoji", Math.floor(Math.random() * 3))}</span></span>
+        <a class="home-album-link story-tone-${index % 6}" href="#${escapeHtml(destination.id)}"
+           data-menu-group="${escapeHtml(title)}" data-folder="${escapeHtml(destination.folder)}"
+           data-title="${escapeHtml(destinationTitle)}"
+           aria-label="Abrir álbum ${escapeHtml(destinationTitle)}">
+          <span class="home-story-avatar" aria-hidden="true">
+            <span><span class="emoji-sprite home-story-emoji" style="--emoji-x:${x / 14}%;--emoji-y:${y / 10}%"></span></span>
+          </span>
           <span class="home-album-name">${escapeHtml(title)}</span>
         </a>
       `;
@@ -729,7 +762,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     return `
       <div class="home-album-section">
-        <div class="home-album-heading"><span>Álbumes</span><span>Desliza para explorar</span></div>
+        <div class="home-album-heading"><span>Álbumes</span><span>${parentAlbums.length}</span></div>
         <nav class="home-album-rail" aria-label="Acceso rápido a álbumes">${albumLinks}</nav>
       </div>
     `;
@@ -782,27 +815,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     galleryContainer.innerHTML = `
       <section class="home-hero" aria-label="Presentación de la galería">
         <div class="home-welcome">
-          <span class="home-welcome-kicker"><span aria-hidden="true">✨</span> TU ESPACIO PRIVADO</span>
-          <h2>Momentos que <span>merecen quedarse.</span> <b aria-hidden="true">💜</b></h2>
-          <p>Un lugar para volver a tus recuerdos favoritos, en cualquier momento. <span aria-hidden="true">🥰</span></p>
-          ${renderHomeAlbumRail()}
+          <span class="home-welcome-kicker"><i class="fa fa-lock" aria-hidden="true"></i> Galer&iacute;a privada</span>
+          ${HAS_TOKEN ? '<h2>Tus <span>recuerdos</span></h2>' : '<h2>Momentos que <span>se quedan.</span></h2>'}
+          <p>Vuelve a tus fotos y videos favoritos en un solo&nbsp;lugar.</p>
+          ${HAS_TOKEN ? renderHomeAlbumRail() : ""}
         </div>
         <div class="home-hero-visual">
-          <div class="home-floating-reactions" aria-hidden="true"><span>${renderEmojiSprite("home-reaction-emoji")}</span><span>${renderEmojiSprite("home-reaction-emoji")}</span><span>${renderEmojiSprite("home-reaction-emoji")}</span></div>
+          <div class="memory-stack">
           <div class="home-hero-slider is-loading" aria-label="Imágenes destacadas aleatorias">
           ${HAS_TOKEN
             ? `<div class="home-hero-slider-loader">Cargando recuerdos...</div>`
-            : `<video class="home-guest-video" src="./resources/${homeVideo}" autoplay muted loop playsinline preload="auto" aria-label="Video de presentación"></video>`
+            : `<video class="home-guest-video" src="./resources/${homeVideo}" muted loop playsinline preload="auto" aria-label="Video de presentación"></video>`
           }
           </div>
-          <span class="home-visual-caption"><i class="fa fa-heart" aria-hidden="true"></i> Recuerdos para volver a vivir</span>
+          <div class="memory-knot" aria-hidden="true"></div>
+          </div>
         </div>
       </section>
     `;
 
+    const hero = galleryContainer.querySelector(".home-hero");
+    const { signal } = activeController;
+    import("./motion.js").then(module => module.present(hero, signal)).catch(console.warn);
     if (HAS_TOKEN) {
       loadHomeSlider(requestId, activeController.signal);
     } else {
+      document.body.classList.remove("pinhole-sidebar-open");
+      hero.querySelector(".home-welcome").append(galleryTokenForm);
       const slider = galleryContainer.querySelector(".home-hero-slider");
       slider?.classList.add("is-guest-video");
       const video = slider?.querySelector(".home-guest-video");
@@ -815,9 +854,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         homeVideoResizeHandler = () => {
           if (!video.videoWidth || !video.videoHeight) return;
           const ratio = video.videoWidth / video.videoHeight;
-          const maxWidth = Math.min(460, window.innerWidth - 64);
+          const maxWidth = Math.min(460, slider.parentElement.clientWidth || window.innerWidth - 64);
           const maxHeight = Math.min(440, window.innerHeight * 0.46);
           const width = Math.min(maxWidth, maxHeight * ratio);
+          hero.style.setProperty("--video-width", width + "px");
           slider.style.width = `${width}px`;
           slider.style.height = `${width / ratio}px`;
         };
@@ -846,6 +886,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         video.addEventListener("loadeddata", () => {
           clearVideoLoadTimer();
           slider.classList.remove("is-loading");
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           const playback = video.play();
           playback?.catch(error => {
             if (error.name === "NotAllowedError") video.controls = true;
@@ -918,12 +959,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const showSlide = (index) => {
       activeIndex = (index + slides.length) % slides.length;
-      const previousIndex = (activeIndex - 1 + slides.length) % slides.length;
-      const nextIndex = (activeIndex + 1) % slides.length;
       slides.forEach((slide, index) => {
         slide.classList.toggle("is-active", index === activeIndex);
-        slide.classList.toggle("is-prev", slides.length > 2 && index === previousIndex);
-        slide.classList.toggle("is-next", slides.length > 2 && index === nextIndex);
         slide.setAttribute("aria-hidden", index === activeIndex ? "false" : "true");
       });
       indicators.forEach((indicator, index) => {
@@ -1175,13 +1212,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         transitionDuration: 0
       });
 
-      const imgLoad = imagesLoaded(newElems);
-      imgLoad.on("progress", () => msnry.layout());
-      imgLoad.on("always", () => {
-        msnry.reloadItems();
-        msnry.layout();
-          galleryContainer.classList.add("pinhole-gallery-loaded");
-      });
+      updateMasonryOnLoad(newElems, requestId);
 
       // Title
       titleEl.textContent = titleText || folder;
@@ -1207,23 +1238,39 @@ document.addEventListener("DOMContentLoaded", async () => {
     } finally {
       if (requestId === activeRequestId) {
         isLoading = false;
-        if (renderIndex >= totalItems) showLoader(false);
+        showLoader(false);
       }
     }
+  }
+
+  function updateMasonryOnLoad(elements, requestId) {
+    const imgLoad = imagesLoaded(elements);
+    imgLoad.on("progress", () => {
+      if (requestId === activeRequestId) msnry.layout();
+    });
+    imgLoad.on("always", () => {
+      if (requestId !== activeRequestId) return;
+      msnry.reloadItems();
+      msnry.layout();
+      galleryContainer.classList.add("pinhole-gallery-loaded");
+    });
   }
 
   function setupInfiniteScroll() {
     disconnectIO();
 
     io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
+      (entries, observer) => {
+        if (observer !== io) return;
+        const entry = entries[entries.length - 1];
         if (!entry.isIntersecting) return;
         if (isLoading) return;
         if (renderIndex >= totalItems) return;
         renderMore();
       },
-      { rootMargin: "900px 0px" } // Precarga antes de que el usuario llegue al final.
+      { rootMargin: window.matchMedia("(max-width: 600px)").matches
+          ? "0px 0px 40px"
+          : "0px 0px 360px" }
     );
 
     io.observe(sentinel);
@@ -1265,16 +1312,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       msnry.appended(newElems);
       msnry.layout();
 
-      const imgLoad = imagesLoaded(newElems);
-      imgLoad.on("progress", () => msnry.layout());
-      imgLoad.on("always", () => {
-        msnry.reloadItems();
-        msnry.layout();
-      });
+      updateMasonryOnLoad(newElems, requestId);
 
       if (renderIndex >= totalItems) {
-        showLoader(false);
         disconnectIO();
+      } else {
+        // Si el marcador sigue visible, no hay otro cruce de umbral.
+        io.unobserve(sentinel);
+        io.observe(sentinel);
       }
     } catch (e) {
       if (e.name === "AbortError") return;
@@ -1282,7 +1327,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } finally {
       if (requestId === activeRequestId) {
         isLoading = false;
-        if (renderIndex >= totalItems) showLoader(false);
+        showLoader(false);
       }
     }
   }
@@ -1341,6 +1386,36 @@ document.addEventListener("DOMContentLoaded", async () => {
         accordion.setAttribute("aria-expanded", String(expanded));
         accordion.setAttribute("aria-label", expanded ? "Cerrar submenú" : "Abrir submenú");
       }, 80);
+      return;
+    }
+
+    const parentShortcut = e.target.closest(".home-album-link[data-menu-group]");
+    if (parentShortcut && !parentShortcut.dataset.folder) {
+      e.preventDefault();
+      const groupName = parentShortcut.dataset.menuGroup;
+      const desktopAnchors = Array.from(document.querySelectorAll("#menu-main-menu a[data-menu-group], #menu-main-menu-1 a[data-menu-group]"));
+      const desktopAnchor = desktopAnchors.find(anchor => anchor.dataset.menuGroup === groupName && anchor.closest("li")?.classList.contains("menu-item-has-children"));
+
+      if (desktopAnchor && desktopAnchor.closest(".pinhole-main-nav")?.getClientRects().length) {
+        const groupItem = desktopAnchor.closest("li.menu-item-has-children");
+        const galleryItem = groupItem?.parentElement?.closest("li.menu-item-has-children");
+        galleryItem?.classList.add("menu-open");
+        groupItem?.classList.add("menu-open");
+        desktopAnchor.setAttribute("aria-expanded", "true");
+      } else {
+        const responsiveAnchor = Array.from(document.querySelectorAll("#menu-main-menu-2 a[data-menu-group]"))
+          .find(anchor => anchor.dataset.menuGroup === groupName);
+        const groupItem = responsiveAnchor?.closest("li.menu-item-has-children");
+        if (groupItem) {
+          if (!document.body.classList.contains("pinhole-sidebar-open")) {
+            document.querySelector(".pinhole-action-sidebar")?.click();
+          }
+          if (!groupItem.classList.contains("active")) {
+            groupItem.querySelector(":scope > .pinhole-nav-widget-acordion")?.click();
+          }
+          groupItem.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }
       return;
     }
 
@@ -1577,6 +1652,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   let uploadTokenValid = false;
   let uploadAlbumOptions = [];
   let selectedUploadFiles = [];
+  let preparedFolder = "";
+  let uploadOpener;
   let uploadProgressTimer = null;
   let folderLevelInputs = [];
   let alertifyLiftObserver = null;
@@ -1648,7 +1725,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const progressCopy = {
       prepare: ["Preparando tus imágenes", "Estamos organizando el destino y preparando los archivos."],
       send: ["Subiendo tus imágenes", "Enviando los archivos al servidor. Puede tardar un momento."],
-      finish: ["Casi listo", "La carga terminó; estamos confirmando que todo se guardó correctamente."],
+      finish: ["Casi listo", "Esperando la confirmación del servidor."],
     };
     const [title, detail] = progressCopy[step] || progressCopy.prepare;
     if (uploadProgressTitle) uploadProgressTitle.textContent = title;
@@ -1679,25 +1756,34 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function openUploadModal() {
     if (!uploadModal) return;
+    if (uploadModal.classList.contains("open")) return;
+    clearUploadForm();
+    uploadOpener = document.activeElement;
     uploadModal.classList.add("open");
+    uploadModal.querySelector(".upload-modal-content").scrollTop = 0;
     document.body.classList.add("upload-modal-active");
     if (uploadTokenInput) uploadTokenInput.value = "";
     if (uploadTokenStatus) uploadTokenStatus.innerHTML = "";
     await checkUploadToken();
+    if (!uploadModal.classList.contains("open")) return;
     if (uploadTokenValid) {
       if (uploadTokenSection) uploadTokenSection.style.display = "none";
       if (uploadFormSection) uploadFormSection.style.display = "block";
       loadFolderList();
-      clearUploadForm();
+      folderTrigger.focus();
     } else {
       if (uploadTokenSection) uploadTokenSection.style.display = "block";
       if (uploadFormSection) uploadFormSection.style.display = "none";
+      uploadTokenInput.focus();
     }
   }
 
   function closeUploadModal() {
     if (!uploadModal) return;
+    if (btnUpload.hasAttribute("aria-busy")) return;
+    closeUploadAlbumCombobox();
     uploadModal.classList.remove("open");
+    uploadOpener?.focus();
     document.body.classList.remove("upload-modal-active");
   }
 
@@ -1705,6 +1791,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.target.closest(".pinhole-upload-trigger")) {
       e.preventDefault();
       openUploadModal();
+    }
+  });
+
+  uploadModal?.addEventListener("keydown", e => {
+    if (e.key === "Escape" && e.target !== folderSearch && !folderCombobox.classList.contains("open")) {
+      e.stopPropagation();
+      closeUploadModal();
+    }
+    if (e.key !== "Tab") return;
+    const controls = [...uploadModal.querySelectorAll("button,input,select,[tabindex]")]
+      .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (e.shiftKey && e.target === first || !e.shiftKey && e.target === last) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
     }
   });
 
@@ -1735,8 +1836,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           uploadTokenStatus.innerHTML = "";
           if (uploadTokenSection) uploadTokenSection.style.display = "none";
           if (uploadFormSection) uploadFormSection.style.display = "block";
-          loadFolderList();
-          clearUploadForm();
+          uploadTokenInput.value = "";
+          if (!selectedUploadFiles.length) loadFolderList();
+          (selectedUploadFiles.length ? btnUpload : folderTrigger).focus();
         } else if (data.locked) {
           uploadTokenInput.classList.add("input-error");
           uploadTokenInput.focus();
@@ -1842,7 +1944,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function selectUploadAlbum(value, label) {
     if (folderSelect) folderSelect.value = value;
-    if (folderTriggerValue) folderTriggerValue.textContent = label || "Buscar o seleccionar album";
+    if (folderTriggerValue) folderTriggerValue.textContent = label || "Buscar o seleccionar álbum";
     if (deleteFolderButton) deleteFolderButton.hidden = !value;
     if (deleteFolderHint) deleteFolderHint.hidden = !value;
     if (folderSearch) folderSearch.value = "";
@@ -1896,7 +1998,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             showHomeView();
           }
           folderSelect.value = "";
-          if (folderTriggerValue) folderTriggerValue.textContent = "Buscar o seleccionar album";
+          if (folderTriggerValue) folderTriggerValue.textContent = "Buscar o seleccionar álbum";
           deleteFolderButton.hidden = true;
           if (deleteFolderHint) deleteFolderHint.hidden = true;
           await loadFolderList();
@@ -1969,8 +2071,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (folderSearch) {
     folderSearch.addEventListener("input", renderUploadAlbumOptions);
     folderSearch.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeUploadAlbumCombobox();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeUploadAlbumCombobox();
+        folderTrigger.focus();
+      }
       if (e.key === "Enter") {
+        e.preventDefault();
         const firstOption = folderResults?.querySelector(".upload-combobox-option");
         if (firstOption) {
           e.preventDefault();
@@ -2007,6 +2114,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function clearUploadForm() {
     if (fileInput) fileInput.value = "";
     selectedUploadFiles = [];
+    preparedFolder = "";
+    document.getElementById("upload-selection-feedback").textContent = "";
+    if (btnUpload) btnUpload.textContent = "Subir imágenes";
     if (preview) preview.innerHTML = "";
     if (fileSummary) fileSummary.textContent = "Sin archivos seleccionados";
     if (status) status.innerHTML = "";
@@ -2022,7 +2132,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     if (btnUpload) btnUpload.disabled = false;
     if (folderSelect) folderSelect.value = "";
-    if (folderTriggerValue) folderTriggerValue.textContent = "Buscar o seleccionar album";
+    if (folderTriggerValue) folderTriggerValue.textContent = "Buscar o seleccionar álbum";
     if (folderSearch) folderSearch.value = "";
     closeUploadAlbumCombobox();
     clearUploadValidation();
@@ -2110,35 +2220,34 @@ document.addEventListener("DOMContentLoaded", async () => {
   newAlbumName?.addEventListener("input", updateFolderPathPreview);
   folderTrigger?.addEventListener("click", updateFolderPathPreview);
 
-  if (fileInput) {
-    fileInput.accept = ALLOWED_UPLOAD_EXTENSIONS.map(extension => `.${extension}`).join(",");
-    const isAllowedUploadFile = file => ALLOWED_UPLOAD_EXTENSIONS.includes(file.name.split(".").pop().toLowerCase());
-    const syncUploadFileInput = (files) => {
-      const transfer = new DataTransfer();
-      selectedUploadFiles = files;
-      selectedUploadFiles.forEach(file => transfer.items.add(file));
-      fileInput.files = transfer.files;
-    };
-
-    const renderSelectedFiles = () => {
+  function renderSelectedFiles() {
+      status.textContent = "";
+      document.getElementById("upload-selection-feedback").textContent = "";
+      const count = selectedUploadFiles.length;
+      btnUpload.textContent = count ? "Subir " + count + (count === 1 ? " imagen" : " imágenes") : "Subir imágenes";
       if (!preview) return;
       preview.innerHTML = "";
       const files = selectedUploadFiles;
       if (fileSummary) {
         const totalMb = files.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024;
         fileSummary.textContent = files.length
-          ? files.length + " archivo(s) seleccionados · " + totalMb.toFixed(1) + " MB"
+          ? count + " de " + MAX_UPLOAD_FILES + " · " + totalMb.toFixed(1) + " MB"
           : "Sin archivos seleccionados";
       }
       if (files.length === 0) return;
       for (const f of files) {
-        if (!f.type.startsWith("image/")) continue;
+
         const item = document.createElement("div");
         item.className = "upload-preview-item";
         const img = document.createElement("img");
         img.src = URL.createObjectURL(f);
         img.alt = f.name;
         img.onload = () => URL.revokeObjectURL(img.src);
+        img.onerror = () => {
+          URL.revokeObjectURL(img.src);
+          img.alt = "Sin vista previa";
+          item.classList.add("preview-unavailable");
+        };
         const name = document.createElement("span");
         name.textContent = f.name;
         const removeBtn = document.createElement("button");
@@ -2147,7 +2256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         removeBtn.innerHTML = '<i class="fa fa-trash" aria-hidden="true"></i>';
         removeBtn.setAttribute("aria-label", "Quitar " + f.name);
         removeBtn.addEventListener("click", () => {
-          syncUploadFileInput(selectedUploadFiles.filter(file => file !== f));
+          selectedUploadFiles = selectedUploadFiles.filter(file => file !== f);
           renderSelectedFiles();
         });
         item.appendChild(img);
@@ -2155,19 +2264,46 @@ document.addEventListener("DOMContentLoaded", async () => {
         item.appendChild(name);
         preview.appendChild(item);
       }
-    };
+  }
 
-    fileInput.addEventListener("change", () => {
-      const chosenFiles = Array.from(fileInput.files || []).filter(isAllowedUploadFile);
-      const rejectedCount = fileInput.files.length - chosenFiles.length;
-      if (rejectedCount > 0) notifyUploadError(`${rejectedCount} archivo(s) no tienen un formato permitido.`);
-      if (chosenFiles.length > MAX_UPLOAD_FILES) {
-        notifyUploadError(`Puedes seleccionar hasta ${MAX_UPLOAD_FILES} imágenes por carga.`);
+  if (fileInput) {
+    const maxBytes = Number(window.PIXITOR_CONFIG?.maxUploadBytes);
+    const maxPost = Number(window.PIXITOR_CONFIG?.maxPostBytes);
+    const formats = ALLOWED_UPLOAD_EXTENSIONS.map(ext => ext.toUpperCase()).join(", ");
+    const mb = bytes => (bytes / 1048576).toLocaleString("es-PE") + " MB";
+    fileInput.accept = ALLOWED_UPLOAD_EXTENSIONS.map(ext => "." + ext).join(",");
+    document.getElementById("upload-limits").textContent = [
+      formats, "Hasta " + MAX_UPLOAD_FILES + " imágenes",
+      maxBytes > 0 && mb(maxBytes) + " por archivo",
+      maxPost > 0 && mb(maxPost) + " en total"
+    ].filter(Boolean).join(" · ");
+
+    function addFiles(incoming) {
+      const problems = new Set();
+      let size = selectedUploadFiles.reduce((sum, f) => sum + f.size, 0);
+      for (const file of incoming) {
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (!file.size || !file.name.includes(".") || !ALLOWED_UPLOAD_EXTENSIONS.includes(ext)) {
+          problems.add("Selecciona imágenes válidas en " + formats + ".");
+        } else if (selectedUploadFiles.some(f => f.name.toLowerCase() === file.name.toLowerCase())) {
+          problems.add("Se omitieron nombres repetidos.");
+        } else if (selectedUploadFiles.length >= MAX_UPLOAD_FILES) {
+          problems.add("Máximo " + MAX_UPLOAD_FILES + " imágenes por envío.");
+        } else if (maxBytes > 0 && file.size > maxBytes) {
+          problems.add("Cada imagen admite hasta " + mb(maxBytes) + ".");
+        } else if (maxPost > 0 && size + file.size >= maxPost) {
+          problems.add("El envío debe pesar menos de " + mb(maxPost) + ".");
+        } else {
+          size += file.size;
+          selectedUploadFiles.push(file);
+        }
       }
-      syncUploadFileInput(chosenFiles.slice(0, MAX_UPLOAD_FILES));
+      fileInput.value = "";
       renderSelectedFiles();
-      setUploadInvalid(fileDropzone, false);
-    });
+      setUploadInvalid(fileDropzone, !selectedUploadFiles.length);
+      document.getElementById("upload-selection-feedback").textContent = [...problems].join(" ");
+    }
+    fileInput.addEventListener("change", () => addFiles(fileInput.files));
 
     newAlbumName?.addEventListener("input", () => setUploadInvalid(newAlbumName, false));
     folderSelect?.addEventListener("change", () => setUploadInvalid(folderTrigger, false));
@@ -2186,16 +2322,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
       });
       fileDropzone.addEventListener("drop", (e) => {
-        const files = Array.from(e.dataTransfer?.files || []).filter(isAllowedUploadFile);
-        if (!files.length) return;
-        if (files.length > MAX_UPLOAD_FILES) {
-          notifyUploadError(`Puedes seleccionar hasta ${MAX_UPLOAD_FILES} imágenes por carga.`);
-        }
-        syncUploadFileInput(files.slice(0, MAX_UPLOAD_FILES));
-        setUploadInvalid(fileDropzone, false);
-        renderSelectedFiles();
+        addFiles(e.dataTransfer?.files || []);
       });
     }
+  }
+
+  function sendImages(formData) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const bar = document.getElementById("upload-meter");
+      xhr.open("POST", API.upload);
+      xhr.responseType = "json";
+      xhr.upload.onprogress = event => {
+        if (!event.lengthComputable) return;
+        bar.hidden = false;
+        bar.value = Math.round(100 * event.loaded / event.total);
+        uploadProgressDetail.textContent = bar.value + "% enviado";
+      };
+      xhr.upload.onload = () => setUploadProgress("finish");
+      xhr.onload = () => resolve(xhr.status === 401 ? { expired: true } : xhr.response || {
+        error: xhr.status === 413 ? "La carga supera el límite del servidor." : "No se pudo confirmar la subida."
+      });
+      xhr.onerror = xhr.onabort = () => reject(new Error("No se pudo confirmar la subida. Comprueba tu conexión."));
+      xhr.send(formData);
+    });
   }
 
   if (uploadForm) {
@@ -2203,7 +2353,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       e.preventDefault();
       if (!folderSelect || !newAlbumName || !fileInput || !status || !btnUpload) return;
 
-      const files = selectedUploadFiles;
+      if (btnUpload.disabled) return;
+      const files = selectedUploadFiles.slice();
       clearUploadValidation();
 
       // Construye una ruta con tantos niveles como haya indicado el usuario.
@@ -2214,7 +2365,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (uploadMode === "new") {
         const newAlbum = newAlbumName.value.trim();
-        if (!newAlbum) {
+        if (!normalizeFolderSegment(newAlbum)) {
           missingDestination = true;
           setUploadInvalid(newAlbumName, true);
         } else {
@@ -2232,6 +2383,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (customPath) targetFolder += "/" + customPath;
       }
 
+      const invalidLevel = folderLevelInputs.find(input => input.value.trim() && !normalizeFolderSegment(input.value));
+      if (invalidLevel) {
+        invalidLevel.focus();
+        notifyUploadError("Escribe un nombre de carpeta con letras o números.");
+        return;
+      }
       if (missingFiles) setUploadInvalid(fileDropzone, true);
       if (missingFiles || missingDestination) {
         const message = missingDestination && missingFiles
@@ -2243,111 +2400,93 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      // === Confirmacion con Alertify ===
-      const fileCount = files.length;
-      const fileNames = Array.from(files).map(f => "• " + f.name).join("\n");
-      const msg = "<b>Destino:</b> " + targetFolder + "<br>"
-                + "<b>Archivos:</b> " + fileCount + "<br><br>"
-                + fileNames.replace(/\n/g, "<br>");
-
-      alertify.confirm("Confirmar subida", msg, async () => {
-        await doUpload();
-      }, () => {})
-      .set({
-        'closable': false,
-        'closableByDimmer': false
+      document.getElementById("upload-selection-feedback").textContent = "";
+      const names = files.map(file => escapeHtml(file.name)).join("<br>");
+      const msg = "<strong>" + escapeHtml(targetFolder) + "</strong><br>" +
+        files.length + (files.length === 1 ? " imagen" : " imágenes") +
+        '<div class="upload-review">' + names + '</div>' +
+        "Las imágenes con el mismo nombre se reemplazarán.";
+      alertify.confirm("Confirmar subida", msg, doUpload, () => {}).set({
+        labels: { ok: "Subir", cancel: "Cancelar" },
+        closable: false, closableByDimmer: false
       });
 
       async function doUpload() {
-        const progressStartedAt = Date.now();
-        setUploadProgress("prepare");
-        cycleUploadProgressDetails([
-          "Verificando el álbum de destino…",
-          "Preparando tus imágenes para la transferencia…",
-          "Organizando la carga…",
-        ]);
+        if (btnUpload.disabled) return;
+        const started = Date.now();
+        status.textContent = "";
         btnUpload.disabled = true;
         btnUpload.setAttribute("aria-busy", "true");
-
-        if (uploadMode === "new" || customPath) {
-          try {
-            const formData = new FormData();
-            const separator = targetFolder.lastIndexOf("/");
-            formData.append("parent", separator >= 0 ? targetFolder.slice(0, separator) : "");
-            formData.append("name", separator >= 0 ? targetFolder.slice(separator + 1) : targetFolder);
-            const res = await fetch(API.createFolder, { method: "POST", body: formData });
-            const data = await res.json();
-            if (!data.ok) {
-              notifyUploadError(`No se pudo crear la carpeta: ${data.error || "verifica el nombre e inténtalo nuevamente."}`);
-              await keepUploadProgressVisible(progressStartedAt);
-              setUploadProgress("prepare", false);
-              btnUpload.disabled = false;
-              btnUpload.removeAttribute("aria-busy");
-              return;
-            }
-          } catch {
-            notifyUploadError("No se pudo crear la carpeta por un problema de conexión. Tus imágenes todavía no se han subido.");
-            await keepUploadProgressVisible(progressStartedAt);
-            setUploadProgress("prepare", false);
-            btnUpload.disabled = false;
-            btnUpload.removeAttribute("aria-busy");
-            return;
-          }
-        }
-
-        // === Subir archivos ===
-        setUploadProgress("send");
-        cycleUploadProgressDetails([
-          "Enviando imágenes al servidor…",
-          "Transfiriendo tus archivos de forma segura…",
-          "Esperando respuesta del servidor…",
-        ]);
-
+        const panel = uploadModal.querySelector(".upload-modal-content");
+        panel.inert = true;
+        document.getElementById("upload-meter").hidden = true;
+        setUploadProgress("prepare");
+        let result;
         try {
+          if ((uploadMode === "new" || customPath) && preparedFolder !== targetFolder) {
+            cycleUploadProgressDetails(["Verificando el destino…", "Preparando las carpetas…"]);
+            const folderData = new FormData();
+            const separator = targetFolder.lastIndexOf("/");
+            folderData.append("parent", separator >= 0 ? targetFolder.slice(0, separator) : "");
+            folderData.append("name", targetFolder.slice(separator + 1));
+            const res = await fetch(API.createFolder, { method: "POST", body: folderData });
+            if (res.status === 401) throw new Error("expired");
+            const folder = await res.json();
+            if (!folder.ok) throw new Error(folder.error || "No se pudo crear la carpeta.");
+            preparedFolder = targetFolder;
+          }
+          stopUploadProgressTicker();
+          setUploadProgress("send");
           const formData = new FormData();
           formData.append("folder", targetFolder);
-          for (const f of files) {
-            formData.append("files[]", f);
-          }
-
-          const res = await fetch(API.upload, { method: "POST", body: formData });
-          stopUploadProgressTicker();
-          setUploadProgress("finish");
-          const data = await res.json();
-          await keepUploadProgressVisible(progressStartedAt);
-
-          if (data.ok) {
-            setUploadProgress("finish", false);
-            clearUploadForm();
-            notifyUploadSuccess(`${data.uploaded} imagen(es) se subieron correctamente.`);
-            if (data.errors?.length) {
-              notifyUploadError(data.errors.join(". "));
-            }
-            loadDynamicMenus();
-            if (currentFolder && currentTitle) {
-              fetchAndRender(currentFolder, currentTitle);
-            }
-          } else {
-            setUploadProgress("finish", false);
-            notifyUploadError([data.error || "No se pudieron subir las imágenes.", ...(data.errors || [])].join(" "));
-          }
-        } catch (e) {
-          stopUploadProgressTicker();
-          await keepUploadProgressVisible(progressStartedAt);
-          setUploadProgress("finish", false);
-          notifyUploadError("No se pudo completar la subida. Comprueba tu conexión e inténtalo otra vez.");
-          console.error(e);
+          files.forEach(f => formData.append("files[]", f));
+          result = await sendImages(formData);
+        } catch (error) {
+          result = { expired: error.message === "expired", error: error instanceof TypeError ? "Comprueba tu conexión e inténtalo de nuevo." : error.message };
         } finally {
+          stopUploadProgressTicker();
+          await keepUploadProgressVisible(started);
           setUploadProgress("finish", false);
+          panel.inert = false;
           btnUpload.disabled = false;
           btnUpload.removeAttribute("aria-busy");
-          btnUpload.innerHTML = '<i class="fa fa-upload"></i> Subir';
         }
-      }
 
+        if (result.expired) {
+          setUploadTokenState(false);
+          uploadFormSection.style.display = "none";
+          uploadTokenSection.style.display = "block";
+          uploadTokenInput.value = "";
+          uploadTokenStatus.textContent = "El permiso caducó. Valida tu token para continuar con la misma selección.";
+          uploadTokenInput.focus();
+          return;
+        }
+        if (result.ok || result.uploaded > 0) {
+          loadDynamicMenus();
+          if (currentFolder === targetFolder) fetchAndRender(currentFolder, currentTitle);
+        }
+        if (result.ok) {
+          clearUploadForm();
+          loadFolderList();
+          panel.scrollTop = 0;
+          folderTrigger.focus();
+          notifyUploadSuccess("Se guardaron todas las imágenes en " + targetFolder + ".");
+          return;
+        }
+        if (result.savedIndices?.length) {
+          const saved = new Set(result.savedIndices);
+          selectedUploadFiles = files.filter((_, i) => !saved.has(i));
+          renderSelectedFiles();
+        }
+        const summary = result.uploaded > 0
+          ? "Se guardaron " + result.uploaded + " de " + files.length + ". Revisa las pendientes."
+          : result.error || "No se pudieron subir las imágenes.";
+        status.textContent = [summary, ...(result.errors || [])].join(" ");
+        status.scrollIntoView({ block: "nearest" });
+        btnUpload.focus({ preventScroll: true });
+      }
     });
   }
 
   checkUploadToken();
-
 });
