@@ -30,8 +30,8 @@ export function render(root, groups, storage, tools) {
         <div class="capacity-label"><span>${formatPercent(percent)} usado</span><strong>${freeBytes ? formatBytes(freeBytes) + " libres" : "Sin espacio libre"}</strong></div>
         <div class="capacity-totals">
           <div>Álbumes<strong>${albums.length}</strong></div>
-          <div>Fotos<strong>${photos.toLocaleString("es-PE")}</strong></div>
-          <div>Media por foto<strong>${photos ? formatBytes(usedBytes / photos) : "—"}</strong></div>
+          <div>Archivos<strong>${photos.toLocaleString("es-PE")}</strong></div>
+          <div>Media por archivo<strong>${photos ? formatBytes(usedBytes / photos) : "—"}</strong></div>
         </div>
       </section>
       <section class="distribution-card">
@@ -41,7 +41,7 @@ export function render(root, groups, storage, tools) {
           <div class="distribution-legend">${slices.map(slice => `
             <button type="button" data-album="${slice.index}" style="--tint:${slice.color}" ${slice.index < 0 ? "disabled" : ""}>
               <span>${escapeHtml(slice.name)}</span><b>${formatPercent(slice.share)}</b>
-            </button>`).join("") || "Sin fotografías"}</div>
+            </button>`).join("") || "Sin archivos"}</div>
         </div>
       </section>
     </div>
@@ -50,13 +50,13 @@ export function render(root, groups, storage, tools) {
         <h3>Uso por álbum</h3>
         <label><i class="fa fa-search" aria-hidden="true"></i><input type="search" aria-label="Buscar álbum o subcarpeta" placeholder="Buscar álbum o carpeta"></label>
         <select aria-label="Ordenar álbumes">
-          <option value="bytes">Mayor tamaño</option><option value="photos">Más fotos</option><option value="name">Nombre A–Z</option>
+          <option value="bytes">Mayor tamaño</option><option value="photos">Más archivos</option><option value="name">Nombre A–Z</option>
         </select>
       </div>
-      <div class="storage-columns" aria-hidden="true"><span>Álbum</span><span>Fotos</span><span>Del total usado</span><span>Tamaño</span></div>
+      <div class="storage-columns" aria-hidden="true"><span>Álbum</span><span>Archivos</span><span>Del total usado</span><span>Tamaño</span></div>
       <div class="storage-items" aria-live="polite"></div>
     </section>
-    <p class="storage-foot">Cada álbum incluye sus subcarpetas. Solo las fotos originales cuentan para la cuota de 2 GB.</p>`;
+    <p class="storage-foot">Cada álbum incluye sus subcarpetas. Las fotos y los videos originales cuentan para la cuota de 2 GB.</p>`;
 
   const search = root.querySelector("input");
   const order = root.querySelector("select");
@@ -79,10 +79,10 @@ export function render(root, groups, storage, tools) {
       return `<button type="button" class="storage-item" data-album="${index}" style="--tint:${albums[index].color}">
         <span class="storage-name"><i class="fa fa-folder" aria-hidden="true"></i><span>${escapeHtml(name)}
           ${path.length ? "<small>" + escapeHtml(path.join(" / ")) + "</small>" : ""}</span></span>
-        <span class="storage-photos">${photos} <small>${photos === 1 ? "foto" : "fotos"}</small></span>
+        <span class="storage-photos">${photos} <small>${photos === 1 ? "archivo" : "archivos"}</small></span>
         <span class="storage-share"><span><b style="width:${ratio}%"></b></span>${formatPercent(ratio)}</span>
         <strong>${formatBytes(group.bytes)}</strong><i class="fa fa-angle-right" aria-hidden="true"></i></button>`;
-    }).join("") || '<p class="storage-empty">' + (query ? "No encontramos ese álbum o carpeta." : "Todavía no hay fotos.") + '</p>';
+    }).join("") || '<p class="storage-empty">' + (query ? "No encontramos ese álbum o carpeta." : "Todavía no hay archivos.") + '</p>';
     list.querySelectorAll("button").forEach((button,i) => {
       button.onclick = () => showAlbumStorage(entries[i].group);
     });

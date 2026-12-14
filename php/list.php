@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/gallery_media.php';
 $galleryConfig = appConfig()['gallery'];
 
+require_once __DIR__ . '/media_paths.php';
 startAppSession();
 
 if (
@@ -27,11 +28,8 @@ if ($folder === '' || str_contains($folder, '..')) {
 $offset = max(0, (int)($_GET['offset'] ?? 0));
 $limit  = min($galleryConfig['max_page_size'], max(1, (int)($_GET['limit'] ?? $galleryConfig['page_size'])));
 
-$basePath = realpath(__DIR__ . '/../img');
-$baseDir  = __DIR__ . '/../img/' . $folder;
-$targetPath = realpath($baseDir);
-
-if (!$basePath || !$targetPath || !str_starts_with($targetPath, $basePath)) {
+$baseDir = mediaDirectory($folder);
+if (!$baseDir) {
   http_response_code(403);
   echo json_encode(["total" => 0, "items" => []], JSON_UNESCAPED_SLASHES);
   exit;
@@ -108,10 +106,18 @@ if ($useCache) {
   ], JSON_UNESCAPED_SLASHES));
 }
 
+$videos = albumVideos($folder);
+foreach ($videos as $file) {
+  $allItems[] = ['filename' => basename($file), 'type' => 'video'];
+}
+if ($videos) {
+  usort($allItems, static fn($a, $b) => strnatcasecmp($a['filename'], $b['filename']));
+}
 $total = count($allItems);
 $items = array_slice($allItems, $offset, $limit);
 
 echo json_encode([
   "total" => $total,
+  "videoCount" => count($videos),
   "items" => array_values($items)
 ], JSON_UNESCAPED_SLASHES);

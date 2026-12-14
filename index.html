@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en-US" class="no-js no-svg">
+<html lang="es" class="no-js no-svg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📷</text></svg>" />
-    <title>Media PHPeitor</title>
+    <title>Media Phpeitor</title>
     <link rel='stylesheet' href='./css/99ba356167535216dbcfd9ccb95ed2b7.css?v=3.4' type='text/css' media='all' />
-    <link rel='stylesheet' href='./css/index.css?v=5.65' type='text/css' media='all' />
+    <link rel='stylesheet' href='./css/index.css?v=5.68' type='text/css' media='all' />
     <link rel="stylesheet" href="./css/storage.css?v=3">
     <link rel="stylesheet" href="./css/alertify.min.css"/>
     <link rel="stylesheet" href="./css/alertify-default.min.css"/>
+    <link rel="stylesheet" href="./css/portal.css?v=3"/>
     <script type='text/javascript' src='./js/index.js?v=3.6'></script>
     <script type='text/javascript' src='./php/public_config.php?v=1.1'></script>
 </head>
@@ -123,9 +124,9 @@
 
                 <div class="section-header">
                     <div class="section-title">
-                        <h1 class="entry-title">Galeria</h1>
+                        <h1 class="entry-title">Galería</h1>
                     </div>
-                    <div class="entry-meta">0 Photos</div>
+                    <div class="entry-meta"></div>
                 </div>
 
                 <div class="section-content entry-content">
@@ -148,13 +149,13 @@
     <div class="pinhole-sticky-bottom">
         <div class="sticky-bottom-slot">
             <a href="#" class="slot-left">
-                <span>Previous gallery</span>
+                <span>Álbum anterior</span>
                 <i class="fa fa-angle-left"></i></a>
         </div>
 
         <div class="sticky-bottom-slot">
             <a href="#" class="slot-right">
-                <span>Next gallery</span>
+                <span>Álbum siguiente</span>
               <i class="fa fa-angle-right"></i></a>
         </div>
     </div>
@@ -172,7 +173,7 @@
     </footer>
 
     <div class="pinhole-sidebar">
-        <span class="pinhole-sidebar-close">
+        <button type="button" class="pinhole-sidebar-close" aria-label="Cerrar menú">
             <svg xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#"
                 xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:svg="http://www.w3.org/2000/svg"
                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" style="enable-background:new 0 0 45 45;"
@@ -201,7 +202,7 @@
                     </g>
                 </g>
             </svg>
-        </span>
+        </button>
 
         <div id="text-2" class="widget clearfix widget_text">
             <h4 class="widget-title">Token de Acceso</h4>
@@ -235,12 +236,12 @@
         </div>
 
         <div class="widget pinhole-responsive-menu">
-            <h4 class="widget-title">Menu</h4>
+            <h4 class="widget-title">Mis álbumes</h4>
             <ul id="menu-main-menu-2" class="pinhole-nav-responsive">
                 <li class="menu-item menu-item-type-post_type menu-item-object-page">
                     <a href="#home">Inicio</a></li>
                 <li class="menu-item menu-item-type-custom pinhole-upload-trigger" style="display:none">
-                    <a href="javascript:void(0)">Subir imágenes</a></li>
+                    <a href="javascript:void(0)">Subir fotos y videos</a></li>
             </ul>
         </div>
 
@@ -268,11 +269,11 @@
             <div class="pswp__ui pswp__ui--hidden">
                 <div class="pswp__top-bar">
                     <div class="pswp__counter"></div>
-                    <a class="pswp__button pswp__button--download" data-tooltip="Descargar imagen"></a>
+                    <a class="pswp__button pswp__button--download" aria-label="Descargar imagen" data-tooltip="Descargar imagen"></a>
                     <button class="pswp__button pswp__button--share" aria-label="Compartir enlace del álbum" data-tooltip="Compartir enlace del álbum"></button>
-                    <button class="pswp__button pswp__button--fs" data-tooltip="Pantalla completa"></button>
-                    <button class="pswp__button pswp__button--zoom" data-tooltip="Zoom"></button>
-                    <button class="pswp__button pswp__button--close" data-tooltip="Cerrar (Esc)">×</button>
+                    <button class="pswp__button pswp__button--fs" aria-label="Pantalla completa" data-tooltip="Pantalla completa"></button>
+                    <button class="pswp__button pswp__button--zoom" aria-label="Zoom" data-tooltip="Zoom"></button>
+                    <button class="pswp__button pswp__button--close" aria-label="Cerrar visor" data-tooltip="Cerrar (Esc)">×</button>
                     <div class="pswp__preloader">
                         <div class="pswp__preloader__icn">
                             <div class="pswp__preloader__cut">
@@ -284,9 +285,9 @@
                 <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
                     <div class="pswp__share-tooltip"></div>
                 </div>
-                <button class="pswp__button pswp__button--arrow--left" data-tooltip="Anterior">
+                <button class="pswp__button pswp__button--arrow--left" aria-label="Foto anterior" data-tooltip="Anterior">
                 </button>
-                <button class="pswp__button pswp__button--arrow--right" data-tooltip="Siguiente">
+                <button class="pswp__button pswp__button--arrow--right" aria-label="Foto siguiente" data-tooltip="Siguiente">
                 </button>
                 <div class="pswp__caption">
                     <div class="pswp__caption__center"></div>
@@ -296,15 +297,14 @@
     </div>
 
     <div id="switcher_link">
-        <a href="#"><i class="fa fa-cog fa-spin"></i></a>
+        <a href="#" aria-label="Personalizar apariencia" aria-controls="switcher_wrap" aria-expanded="false"><i class="fa fa-sliders" aria-hidden="true"></i></a>
     </div>
 
     <div id="switcher_wrap" class="switcher_moved">
-        <a class="switcher_close" href="#"><i class="fa fa-times"></i></a>
-        <h3>Customize</h3>
-        <p>Try a few quick examples of endless possibilities and get a style you like. </p>
+        <a class="switcher_close" href="#" aria-label="Cerrar apariencia"><i class="fa fa-times"></i></a>
+        <h3>Apariencia</h3>
 
-        <h4>Font examples</h4>
+        <h4>Tipografía</h4>
 
         <ul class="switcher_items fonts clearfix">
             <li class="list-item-0"><a href="javascript:void(0);" title="Default" class="active" data-url="./css/default.css" data-type="font" data-id="default">Default</a></li>
@@ -320,7 +320,7 @@
                     data-type="font" data-id="font-3">Heebo</a></li>
         </ul>
 
-        <h4>Color examples</h4>
+        <h4>Tema de color</h4>
 
         <ul class="switcher_items colors clearfix">
             <li class="list-item-0"><a href="javascript:void(0);" title="Default" class="active"        data-url="./css/default.css" data-type="color" data-id="default">Default</a></li> 
@@ -339,8 +339,18 @@
         </ul>
 
         <label class="show-rtl"><input type="checkbox" id="show-rtl"
-                data-url="./css/rtl.css">RTL (right to left) mode</label>
+                data-url="./css/rtl.css">Lectura de derecha a izquierda</label>
     </div>
+
+    <dialog id="video-player" aria-labelledby="video-name">
+        <header>
+            <strong id="video-name"></strong>
+            <a aria-label="Descargar video" data-tooltip="Descargar video"><i class="fa fa-download"></i></a>
+            <form method="dialog"><button aria-label="Cerrar video" data-tooltip="Cerrar (Esc)" autofocus>×</button></form>
+        </header>
+        <video controls playsinline preload="metadata"></video>
+        <p role="status" hidden>No se pudo reproducir el video. Descárgalo para abrirlo en tu dispositivo.</p>
+    </dialog>
 
     <dialog id="storage-overview" aria-labelledby="overview-title">
         <div class="storage-page">
@@ -364,9 +374,9 @@
     <div id="upload-modal" class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
         <div class="upload-modal-content">
             <button type="button" class="upload-modal-close" aria-label="Cerrar">&times;</button>
-            <h3 id="upload-title">Subir imágenes</h3>
+            <h3 id="upload-title">Subir fotos y videos</h3>
             <div id="upload-token-section">
-                <p style="margin-bottom:15px">Ingresa el token de subida para habilitar la carga de imágenes.</p>
+                <p style="margin-bottom:15px">Ingresa el token de subida para habilitar la carga de fotos y videos.</p>
                 <div class="upload-field">
                     <label for="upload-token-input">Token de subida</label>
                     <input type="password" id="upload-token-input" placeholder="Ingresa el token" maxlength="33" required>
@@ -403,7 +413,7 @@
                                 <i class="fa fa-trash" aria-hidden="true"></i>
                                 <span>Eliminar carpeta seleccionada</span>
                             </button>
-                            <p class="folder-delete-hint" id="folder-delete-hint" hidden>Esta acción elimina también las subcarpetas y las imágenes que contenga.</p>
+                            <p class="folder-delete-hint" id="folder-delete-hint" hidden>Esta acción elimina también las subcarpetas y los archivos que contenga.</p>
                         </div>
                     </div>
 
@@ -418,7 +428,7 @@
                         <div class="folder-level-heading">
                             <div>
                                 <label>Organiza en carpetas <span class="folder-level-optional">Opcional</span></label>
-                                <div class="upload-hint">Añade una carpeta por cada nivel para organizar mejor tus fotos.</div>
+                                <div class="upload-hint">Añade una carpeta por cada nivel para organizar tus archivos.</div>
                             </div>
                         </div>
                         <div id="folder-level-list" class="folder-level-list" aria-label="Carpetas de destino" hidden></div>
@@ -428,9 +438,9 @@
                     <div class="upload-field">
                         <label for="upload-files">Archivos</label>
                         <label class="upload-dropzone" for="upload-files" id="upload-dropzone">
-                            <input type="file" id="upload-files" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp" required>
+                            <input type="file" id="upload-files" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.webm" required>
                             <span class="upload-dropzone-icon"><i class="fa fa-cloud-upload"></i></span>
-                            <span class="upload-dropzone-title">Elige imágenes o arrástralas aquí</span>
+                            <span class="upload-dropzone-title">Elige fotos y videos o arrástralos aquí</span>
                             <span class="upload-dropzone-subtitle" aria-live="polite" id="upload-file-summary">Sin archivos seleccionados</span>
                         </label>
                         <div class="upload-hint" id="upload-limits">JPG, PNG, WebP</div>
@@ -446,7 +456,7 @@
         <div id="upload-progress" class="upload-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
             <div class="upload-progress-card">
                 <span class="upload-progress-spinner" aria-hidden="true"></span>
-                <p class="upload-progress-title" id="upload-progress-title">Preparando tus imágenes</p>
+                <p class="upload-progress-title" id="upload-progress-title">Preparando tus archivos</p>
                 <p class="upload-progress-detail" id="upload-progress-detail">Estamos dejando todo listo para la carga.</p>
                 <progress id="upload-meter" max="100" aria-label="Transferencia" hidden></progress>
                 <ol class="upload-progress-steps" aria-hidden="true">
@@ -459,9 +469,9 @@
     </div>
 
     <script type='text/javascript' src='./js/3db7b96f0fed40b32895b2f114cc7756.js'></script>
-    <script type='module' src='./js/script.js?v=1.4'></script>
+    <script type='module' src='./js/script.js?v=1.5'></script>
     <script src='./js/gsap.min.js'></script>
-    <script type='text/javascript' src='./js/photo.js?v=6.42'></script>
+    <script type='text/javascript' src='./js/photo.js?v=6.47'></script>
     <script src="./js/alertify.min.js"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@ function galleryBasePath(string $configured): string
     $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
     $path = str_ends_with(dirname($script), '/php') ? dirname($script, 2) : '';
   }
-  $path = trim($path, '/');
+  $path = trim(str_replace('\\', '/', $path), '/');
   return $path === '' ? '' : '/' . $path;
 }
 
@@ -94,8 +94,8 @@ function appConfig(): array
   $baseUrl = galleryBasePath((string)($_ENV['APP_BASE_URL'] ?? ''));
   $cookiePath = trim((string)($_ENV['SESSION_COOKIE_PATH'] ?? ''));
   $uploadExtensions = array_values(array_intersect(
-    ['jpg', 'jpeg', 'png', 'webp'],
-    array_filter(array_map('strtolower', array_map('trim', explode(',', (string)($_ENV['UPLOAD_ALLOWED_EXTENSIONS'] ?? 'jpg,jpeg,png,webp')))))
+    ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'webm'],
+    array_filter(array_map('strtolower', array_map('trim', explode(',', (string)($_ENV['UPLOAD_ALLOWED_EXTENSIONS'] ?? 'jpg,jpeg,png,webp,mp4,webm')))))
   ));
   if ($uploadExtensions === []) $uploadExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
