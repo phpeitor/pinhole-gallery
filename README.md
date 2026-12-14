@@ -15,7 +15,7 @@
 3. Los albums viven en `img/`, pero el frontend no debe enlazar esa carpeta directamente.
 4. Las imagenes se sirven por `php/media.php` con sesion valida.
 5. La metadata y thumbnails se generan bajo demanda para mantener el sitio rapido.
-6. El proyecto corre actualmente bajo `/gallery/`, por eso se usan rutas relativas o absolutas con ese prefijo cuando aplica.
+6. El portal admite instalaciones en la raíz y en subcarpetas. Las llamadas a PHP usan el origen de la página abierta.
 
 ## Requisitos
 
@@ -24,7 +24,7 @@
 3. Extension PHP `gd` habilitada.
 4. Extension PHP `zip` habilitada.
 5. Apache con `.htaccess` habilitado para este directorio, o reglas equivalentes en el virtual host.
-6. Un DocumentRoot que permita servir el proyecto bajo `/gallery/`.
+6. Un DocumentRoot que permita servir la carpeta elegida.
 
 ## Instalación
 
@@ -37,14 +37,26 @@ composer install
 2. Crear `.env` en la raiz desde la plantilla completa, solo si aun no existe:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env_example .env
 ```
 
-3. Editar `.env`: reemplazar `GALLERY_TOKEN` y `UPLOAD_TOKEN` por secretos largos y distintos. Revisar tambien `APP_BASE_URL`, limites, sesion y endpoints si cambia el entorno. Si `.env` ya existe, conservar los tokens actuales y agregar/ajustar las claves de `.env.example`; nunca compartir ni versionar `.env`.
+3. Editar `.env`: reemplazar `GALLERY_TOKEN` y `UPLOAD_TOKEN` por secretos largos y distintos. Revisar tambien `APP_BASE_URL`, limites, sesion y endpoints si cambia el entorno. Si `.env` ya existe, conservar los tokens actuales y agregar/ajustar las claves de `.env_example`; nunca compartir ni versionar `.env`.
 
 `php/bootstrap.php` centraliza las opciones backend. `php/public_config.php` entrega al navegador solo nombre publico, limites de interfaz y rutas de endpoints; nunca serializa tokens ni otros secretos.
 
-En cPanel con HTTPS y el sitio publicado en la raiz del dominio, usa `APP_ENV=production`, `APP_DEBUG=false`, `APP_BASE_URL=https://admin.metadatape.com`, `SESSION_COOKIE_PATH=/` y `SESSION_COOKIE_SECURE=true`. `APP_BASE_URL` debe ser el origen/base publico, sin concatenar la siguiente clave; cada variable debe ir en su propia linea.
+En cPanel con HTTPS, usar estos valores en el archivo existente. PHP detecta automáticamente la carpeta de instalación cuando las rutas están vacías.
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_BASE_URL=
+SESSION_COOKIE_PATH=
+SESSION_COOKIE_SECURE=true
+```
+
+Para fijar la ruta pública, usar `APP_BASE_URL=/` para la raíz o `APP_BASE_URL=/fotos` para una subcarpeta. También se admite `https://ejemplo.com/fotos`. Se utiliza solo la ruta para mantener las peticiones en el dominio y protocolo del navegador. Cada dominio conserva su propia sesión. En desarrollo, dejar `SESSION_COOKIE_SECURE=` vacío para detectar HTTPS.
+
+Conservar el controlador y las rutas de PHP que genera cPanel. Incorporar las reglas de acceso de `.htaccess_example` al `.htaccess` del sitio y mantener `img/.htaccess`. Para una subcarpeta, ajustar también `RewriteBase` y los dos `ErrorDocument` de Apache a la ruta pública.
 
 4. Verificar extensiones PHP:
 
@@ -142,7 +154,7 @@ La eliminacion requiere sesion de `UPLOAD_TOKEN` activa y pasa por `php/delete_i
 5. Las rutas se normalizan con `trim`, se bloquea `..` y se valida con `realpath`.
 6. `img/.htaccess` bloquea acceso directo a medios privados.
 7. `.htaccess` bloquea listados de directorios sensibles como `css/`, `js/`, `php/`, `resources/` y `vendor/`.
-8. Las paginas `403.html` y `404.html` estan configuradas con `ErrorDocument` bajo `/gallery/`.
+8. Las páginas de error usan rutas de Apache independientes de `.env`.
 9. Si el servidor no respeta `.htaccess`, estas reglas deben moverse al VirtualHost.
 
 ## Rendimiento

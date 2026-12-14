@@ -617,6 +617,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const overview = document.getElementById("storage-overview");
   const overviewBody = document.getElementById("overview-body");
+  const storageLoader = overview.querySelector(".storage-loading");
   const refreshStorage = document.getElementById("storage-refresh");
   let overviewController;
 
@@ -673,8 +674,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!submit.hasAttribute("aria-busy")) submit.disabled = freeBytes === 0;
   }
 
+  function setStorageLoading(loading) {
+    refreshStorage.disabled = loading;
+    storageLoader.hidden = !loading;
+    overviewBody.hidden = loading;
+    overviewBody.setAttribute("aria-busy", String(loading));
+  }
+
   overview.addEventListener("close", () => {
     overviewController?.abort();
+    setStorageLoading(false);
     overviewBody.replaceChildren();
     document.body.classList.remove("storage-open");
   });
@@ -695,10 +704,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       overview.scrollTop = 0;
       document.body.classList.add("storage-open");
     }
-    refreshStorage.disabled = true;
-    overviewBody.innerHTML = '<p role="status">Calculando el espacio…</p>';
+    setStorageLoading(true);
     try {
-      const [dashboard] = await Promise.all([import("./storage.js?v=1"), loadDynamicMenus()]);
+      const [dashboard] = await Promise.all([
+        import("./storage.js?v=1"),
+        loadDynamicMenus(),
+        new Promise(resolve => setTimeout(resolve, 350))
+      ]);
       if (signal.aborted) return;
       if (!storageInfo) throw new Error("No hay datos de almacenamiento");
       dashboard.render(overviewBody, galleryMenuGroups, storageInfo, {
@@ -708,7 +720,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!signal.aborted) overviewBody.innerHTML = '<p role="alert">No se pudo consultar el espacio. Pulsa Actualizar para reintentar.</p>';
       console.warn(error);
     } finally {
-      if (!signal.aborted) refreshStorage.disabled = false;
+      if (!signal.aborted) setStorageLoading(false);
     }
   }
 
@@ -753,6 +765,41 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (route.folder === normalizedFolder) return route.id;
     }
     return "";
+  }
+
+  function shareOptions() {
+    // Solo rutas del menú. La URL actual puede contener parámetros de acceso.
+    const page = new URL(location.pathname, location.origin);
+    page.hash = getRouteIdByFolder(currentFolder);
+    const url = page.href;
+    const text = "Media PHPeitor · Se requiere un token de acceso";
+    const media = new URL("./resources/gallery-cover.png", page).href;
+    const link = (base, params) => base + "?" + new URLSearchParams(params);
+    return [
+      { id: "facebook", label: "Facebook", url: link("https://www.facebook.com/sharer/sharer.php", { u: url }) },
+      { id: "twitter", label: "X (Twitter)", url: link("https://twitter.com/intent/tweet", { text, url }) },
+      { id: "pinterest", label: "Pinterest", url: link("https://www.pinterest.com/pin/create/button/", { url, media, description: text }) }
+    ];
+  }
+
+  function updateShareLinks() {
+    const target = currentFolder ? "del álbum" : "de la galería";
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    document.getElementById("share-caption").textContent =
+      "Compartir enlace " + target + (local ? " · Solo funciona en este equipo" : " · Se requiere un token");
+    document.querySelector(".pinhole-share .meks_ess").replaceChildren(...shareOptions().map(({ id, label, url }) => {
+      const a = document.createElement("a");
+      a.className = "meks_ess-item prevent-share-popup socicon-" + id;
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.title = "Compartir enlace " + target + " en " + label;
+      a.setAttribute("aria-label", a.title);
+      const name = document.createElement("span");
+      name.textContent = label;
+      a.append(name);
+      return a;
+    }));
   }
 
   function getGalleryRoutes() {
@@ -938,6 +985,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     showLoader(false);
 
     currentFolder = "";
+    updateShareLinks();
     renderIndex = 0;
     totalItems = 0;
     isLoading = false;
@@ -1306,6 +1354,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     currentFolder = folder;
     currentTitle = titleText;
+    updateShareLinks();
     updateStickyGalleryNav(getRouteIdByFolder(folder));
 
     stopHomeSlider();
@@ -1732,6 +1781,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         index,
         history: false,
         shareEl: true,
+        shareButtons: shareOptions(),
+        getImageURLForShare: () => "",
+        getPageURLForShare: () => "",
+        getTextForShare: () => "",
         fullscreenEl: true,
         zoomEl: true,
         closeEl: true,

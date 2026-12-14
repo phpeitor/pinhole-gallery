@@ -16,8 +16,26 @@ function envConfigInt(string $key, int $default, int $min = 0, int $max = PHP_IN
 
 function envConfigBool(string $key, bool $default = false): bool
 {
+  if (!isset($_ENV[$key]) || trim($_ENV[$key]) === '') return $default;
   $value = filter_var($_ENV[$key] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
   return $value ?? $default;
+}
+
+// Los endpoints están en php/ y usan la misma sesión que la página abierta.
+function galleryBasePath(string $configured): string
+{
+  $path = trim($configured);
+  if (preg_match('~^https?://~i', $path)) {
+    $path = (string)parse_url($path, PHP_URL_PATH);
+    if ($path === '') return '';
+  }
+  if ($path === '' || !str_starts_with($path, '/') || str_contains($path, '..')
+      || strpbrk($path, "?#\\") !== false) {
+    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    $path = str_ends_with(dirname($script), '/php') ? dirname($script, 2) : '';
+  }
+  $path = trim($path, '/');
+  return $path === '' ? '' : '/' . $path;
 }
 
 function appConfig(): array
@@ -73,17 +91,8 @@ function appConfig(): array
 
   $appDebug = envConfigBool('APP_DEBUG');
   ini_set('display_errors', $appDebug ? '1' : '0');
-  $baseUrl = rtrim(trim((string)($_ENV['APP_BASE_URL'] ?? '')), '/');
-  if ($baseUrl !== '') {
-    $parsedBaseUrl = parse_url($baseUrl);
-    $isRelativeBase = str_starts_with($baseUrl, '/') && !str_contains($baseUrl, '..');
-    $isHttpBase = is_array($parsedBaseUrl)
-      && in_array(strtolower((string)($parsedBaseUrl['scheme'] ?? '')), ['http', 'https'], true)
-      && !empty($parsedBaseUrl['host'])
-      && !isset($parsedBaseUrl['query'])
-      && !isset($parsedBaseUrl['fragment']);
-    if (!$isRelativeBase && !$isHttpBase) $baseUrl = '';
-  }
+  $baseUrl = galleryBasePath((string)($_ENV['APP_BASE_URL'] ?? ''));
+  $cookiePath = trim((string)($_ENV['SESSION_COOKIE_PATH'] ?? ''));
   $uploadExtensions = array_values(array_intersect(
     ['jpg', 'jpeg', 'png', 'webp'],
     array_filter(array_map('strtolower', array_map('trim', explode(',', (string)($_ENV['UPLOAD_ALLOWED_EXTENSIONS'] ?? 'jpg,jpeg,png,webp')))))
@@ -106,7 +115,7 @@ function appConfig(): array
       'token_lock_seconds' => envConfigInt('TOKEN_LOCK_SECONDS', 300, 10, 86400),
     ],
     'session' => [
-      'cookie_path' => trim((string)($_ENV['SESSION_COOKIE_PATH'] ?? '/')) ?: '/',
+      'cookie_path' => $cookiePath !== '' ? $cookiePath : $baseUrl . '/',
       'cookie_secure' => envConfigBool('SESSION_COOKIE_SECURE', !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
       'cookie_httponly' => envConfigBool('SESSION_COOKIE_HTTPONLY', true),
       'cookie_samesite' => ucfirst(strtolower(trim((string)($_ENV['SESSION_COOKIE_SAMESITE'] ?? 'Lax')))),
@@ -134,9 +143,7 @@ function appEndpointUrl(string $name): string
   $config = appConfig();
   $path = $config['endpoints'][$name] ?? '';
   if ($path === '') return '';
-  return $config['app']['base_url'] !== ''
-    ? $config['app']['base_url'] . '/' . $path
-    : $path;
+  return $config['app']['base_url'] . '/' . $path;
 }
 
 function startAppSession(): void
