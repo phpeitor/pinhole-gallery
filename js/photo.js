@@ -562,7 +562,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       <li class="menu-item menu-item-type-custom pinhole-upload-trigger" style="display:none">
         <a href="javascript:void(0)">Subir</a>
       </li>`;
-    responsiveRoot.innerHTML = `${homeHtml}${groupHtml}${uploadHtml}`;
+    responsiveRoot.innerHTML = `${homeHtml}${groupHtml}<li class="menu-item storage-menu"><a href="#" data-storage-open>Almacenamiento</a></li>${uploadHtml}`;
+    if (HAS_TOKEN) responsiveRoot.querySelector(".pinhole-upload-trigger").style.display = "";
 
     responsiveRoot.querySelectorAll(".menu-item-has-children").forEach((item) => {
       if (!item.querySelector(":scope > .pinhole-nav-widget-acordion")) {
@@ -574,6 +575,143 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  let storageInfo = null;
+  const storageDashboard = document.getElementById("storage-dashboard");
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return "—";
+    const unit = bytes >= 1e9 ? 3 : bytes >= 1e6 ? 2 : bytes >= 1000 ? 1 : 0;
+    return (bytes / 1000 ** unit).toLocaleString("es-PE", { maximumFractionDigits: 2 }) +
+      " " + ["B", "KB", "MB", "GB"][unit];
+  }
+
+  function findAlbum(entries, folder) {
+    for (const entry of entries) {
+      if (entry.folder === folder) return entry;
+      const nested = findAlbum(entry.items || entry.children || [], folder);
+      if (nested) return nested;
+    }
+  }
+
+  function updateAlbumSize() {
+    const button = metaEl.querySelector(".album-storage");
+    if (!button) return;
+    const album = findAlbum(galleryMenuGroups, currentFolder);
+    button.textContent = Number.isFinite(album?.bytes)
+      ? formatBytes(album.bytes) + (album.bytes > album.directBytes ? " con subcarpetas" : " · Almacenamiento")
+      : "Almacenamiento";
+    button.setAttribute("aria-label", "Ver almacenamiento. " + button.textContent);
+  }
+
+  function storageRows(entries, total) {
+    return [...entries].sort((a, b) => b.bytes - a.bytes).map(album => {
+      const children = album.items || album.children || [];
+      const label = escapeHtml(album.group || album.title || "Fotos directas");
+      const line = `<span class="usage-line"><span>${label}</span><strong>${formatBytes(album.bytes)}</strong></span>
+        <meter min="0" max="${Math.max(1, total)}" value="${album.bytes}" aria-label="${label}"></meter>`;
+      if (!children.length) return `<div class="usage-row">${line}</div>`;
+      const parts = album.directBytes ? [{ title: "Fotos directas", bytes: album.directBytes }, ...children] : children;
+      return `<details class="usage-row"><summary>${line}</summary>${storageRows(parts, album.bytes)}</details>`;
+    }).join("");
+  }
+
+  const overview = document.getElementById("storage-overview");
+  const overviewBody = document.getElementById("overview-body");
+  const refreshStorage = document.getElementById("storage-refresh");
+  let overviewController;
+
+  function showAlbumStorage(album) {
+    const report = document.getElementById("storage-report");
+    document.getElementById("storage-title").textContent = album.group || album.title;
+    const children = album.items || album.children || [];
+    const { usedBytes } = storageInfo;
+    const percent = usedBytes ? album.bytes * 100 / usedBytes : 0;
+    const parts = album.directBytes ? [{ title: "Fotos directas", bytes: album.directBytes }, ...children] : children;
+    const totalPhotos = countPhotos(album);
+    report.innerHTML = `<div class="usage-summary">
+      <div class="usage-ring" style="--used:${percent}%">${formatPercent(percent)}</div>
+      <div><strong>${formatBytes(album.bytes)}</strong>
+      <p>${totalPhotos} ${totalPhotos === 1 ? "foto" : "fotos"}${children.length ? ` · ${children.length} ${children.length === 1 ? "subcarpeta" : "subcarpetas"}` : ""}</p></div>
+      </div>
+      <p class="usage-note">Este álbum ocupa el ${formatPercent(percent)} del espacio usado por la galería.</p>
+      ${children.length ? '<h3>Dentro del álbum</h3>' + storageRows(parts, album.bytes) : ""}
+      <button type="button" class="storage-all">${overview.open ? "Volver al panel" : "Ver almacenamiento general"} <i class="fa fa-arrow-right" aria-hidden="true"></i></button>`;
+    report.querySelector(".storage-all").onclick = () => {
+      storageDashboard.close();
+      if (!overview.open) openStorage();
+    };
+    storageDashboard.showModal();
+    storageDashboard.scrollTop = 0;
+    if (window.gsap && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.from(report, { y: 8, opacity: 0, duration: .24, clearProps: "transform,opacity", overwrite: true });
+    }
+  }
+
+  function formatPercent(value) {
+    if (value > 0 && value < .1) return "<0,1 %";
+    return Math.min(value < 100 ? 99.9 : 100, value).toLocaleString("es-PE", { maximumFractionDigits: 1 }) + "%";
+  }
+
+  function countPhotos(album) {
+    const children = album.items || album.children || [];
+    const direct = album.directCount ?? (album.directBytes ? album.imageCount || 0 : 0);
+    return children.reduce((sum, child) => sum + countPhotos(child), direct);
+  }
+
+  function updateCapacity() {
+    const box = document.getElementById("upload-capacity");
+    const submit = document.getElementById("btn-upload");
+    if (!box || !submit) return;
+    box.hidden = !storageInfo;
+    if (!storageInfo) return;
+    const { freeBytes, limitBytes } = storageInfo;
+    const selected = selectedUploadFiles.reduce((sum, file) => sum + file.size, 0);
+    box.classList.toggle("capacity-warning", freeBytes === 0 || selected > freeBytes);
+    box.textContent = freeBytes === 0 ? "Almacenamiento lleno. Elimina fotos para poder subir más."
+      : formatBytes(freeBytes) + " disponibles de " + formatBytes(limitBytes) +
+        (selected > freeBytes ? ". La selección supera el espacio libre. Solo cabrá si reemplaza archivos." : "");
+    if (!submit.hasAttribute("aria-busy")) submit.disabled = freeBytes === 0;
+  }
+
+  overview.addEventListener("close", () => {
+    overviewController?.abort();
+    overviewBody.replaceChildren();
+    document.body.classList.remove("storage-open");
+  });
+  refreshStorage.addEventListener("click", () => openStorage());
+
+  async function openStorage(albumFolder = "") {
+    if (!HAS_TOKEN) return;
+    if (document.body.classList.contains("pinhole-sidebar-open")) document.querySelector(".pinhole-sidebar-close")?.click();
+    if (albumFolder && storageInfo) {
+      const album = findAlbum(galleryMenuGroups, albumFolder);
+      if (album) return showAlbumStorage(album);
+    }
+    overviewController?.abort();
+    overviewController = new AbortController();
+    const { signal } = overviewController;
+    if (!overview.open) {
+      overview.showModal();
+      overview.scrollTop = 0;
+      document.body.classList.add("storage-open");
+    }
+    refreshStorage.disabled = true;
+    overviewBody.innerHTML = '<p role="status">Calculando el espacio…</p>';
+    try {
+      const [dashboard] = await Promise.all([import("./storage.js?v=1"), loadDynamicMenus()]);
+      if (signal.aborted) return;
+      if (!storageInfo) throw new Error("No hay datos de almacenamiento");
+      dashboard.render(overviewBody, galleryMenuGroups, storageInfo, {
+        signal, formatBytes, formatPercent, countPhotos, escapeHtml, showAlbumStorage
+      });
+    } catch (error) {
+      if (!signal.aborted) overviewBody.innerHTML = '<p role="alert">No se pudo consultar el espacio. Pulsa Actualizar para reintentar.</p>';
+      console.warn(error);
+    } finally {
+      if (!signal.aborted) refreshStorage.disabled = false;
+    }
+  }
+
   async function loadDynamicMenus() {
     try {
       const res = await fetch(API.menu, { cache: "no-store" });
@@ -582,11 +720,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await res.json();
       const groups = Array.isArray(data?.groups) ? data.groups : [];
       galleryMenuGroups = groups;
-      if (groups.length > 0) {
-        buildDesktopMenu(groups);
-        buildResponsiveMenu(groups);
-      }
+      storageInfo = data.storage || null;
+      updateAlbumSize();
+      buildDesktopMenu(groups);
+      buildResponsiveMenu(groups);
+      const albums = document.querySelector(".home-album-slot");
+      if (albums) albums.innerHTML = renderHomeAlbumRail();
     } catch (err) {
+      storageInfo = null;
       console.error("No se pudo construir el menú dinámico", err);
     } finally {
       indexRoutesFromDom();
@@ -756,6 +897,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <span><span class="emoji-sprite home-story-emoji" style="--emoji-x:${x / 14}%;--emoji-y:${y / 10}%"></span></span>
           </span>
           <span class="home-album-name">${escapeHtml(title)}</span>
+          ${Number.isFinite(group.bytes) ? `<small class="album-weight">${formatBytes(group.bytes)}</small>` : ""}
         </a>
       `;
     }).join("");
@@ -818,7 +960,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <span class="home-welcome-kicker"><i class="fa fa-lock" aria-hidden="true"></i> Galer&iacute;a privada</span>
           ${HAS_TOKEN ? '<h2>Tus <span>recuerdos</span></h2>' : '<h2>Momentos que <span>se quedan.</span></h2>'}
           <p>Vuelve a tus fotos y videos favoritos en un solo&nbsp;lugar.</p>
-          ${HAS_TOKEN ? renderHomeAlbumRail() : ""}
+          ${HAS_TOKEN ? `<div class="home-album-slot">${renderHomeAlbumRail()}</div>` : ""}
         </div>
         <div class="home-hero-visual">
           <div class="memory-stack">
@@ -989,7 +1131,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
       const resumeRotation = () => {
         pauseRotation();
-        homeSliderTimer = setInterval(() => showSlide(activeIndex + 1), 4800);
+        homeSliderTimer = setInterval(() => {
+          if (!document.hidden && !overview.open && !storageDashboard.open) showSlide(activeIndex + 1);
+        }, 4800);
       };
       slider.addEventListener("mouseenter", pauseRotation);
       slider.addEventListener("mouseleave", resumeRotation);
@@ -1218,9 +1362,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       titleEl.textContent = titleText || folder;
 
       metaEl.innerHTML = `
-        <span class="photo-count">${totalItems} Photos</span>
+        <span class="photo-count">${totalItems} ${totalItems === 1 ? "foto" : "fotos"}</span>
+        <button type="button" class="album-storage" data-storage-open>Almacenamiento</button>
       `;
 
+      updateAlbumSize();
       setDownloadActionState({ enabled: totalItems > 0, loading: false });
       setTopActionsVisibility(true);
 
@@ -1389,6 +1535,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    if (e.target.closest("[data-storage-open]")) {
+      e.preventDefault();
+      openStorage(e.target.closest(".album-storage") ? currentFolder : "");
+      return;
+    }
     const parentShortcut = e.target.closest(".home-album-link[data-menu-group]");
     if (parentShortcut && !parentShortcut.dataset.folder) {
       e.preventDefault();
@@ -1544,6 +1695,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
           }
           notifyUploadSuccess("Imagen eliminada correctamente.");
+          await loadDynamicMenus();
           if (currentFolder && currentTitle) fetchAndRender(currentFolder, currentTitle);
         } catch (err) {
           console.error(err);
@@ -1893,6 +2045,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const res = await fetch(API.menu, { cache: "no-store" });
       const data = await res.json();
       const groups = Array.isArray(data?.groups) ? data.groups : [];
+      storageInfo = data.storage || null;
+      updateCapacity();
       groups.forEach(g => {
         const parentFolder = g.parentFolder || g.folder;
         if (parentFolder) {
@@ -2130,6 +2284,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       folderPathPreview.replaceChildren();
     }
     if (btnUpload) btnUpload.disabled = false;
+    updateCapacity();
     if (folderSelect) folderSelect.value = "";
     if (folderTriggerValue) folderTriggerValue.textContent = "Buscar o seleccionar álbum";
     if (folderSearch) folderSearch.value = "";
@@ -2220,6 +2375,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   folderTrigger?.addEventListener("click", updateFolderPathPreview);
 
   function renderSelectedFiles() {
+      updateCapacity();
       status.textContent = "";
       document.getElementById("upload-selection-feedback").textContent = "";
       const count = selectedUploadFiles.length;
@@ -2456,6 +2612,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           btnUpload.removeAttribute("aria-busy");
         }
 
+        if (result.storage) {
+          storageInfo = result.storage;
+          updateCapacity();
+        }
         if (result.expired) {
           setUploadTokenState(false);
           uploadFormSection.style.display = "none";
@@ -2466,7 +2626,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
         if (result.ok || result.uploaded > 0) {
-          loadDynamicMenus();
+          await loadDynamicMenus();
           if (currentFolder === targetFolder) fetchAndRender(currentFolder, currentTitle);
         }
         if (result.ok) {

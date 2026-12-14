@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/storage.php';
 startAppSession();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -27,10 +28,8 @@ function isVisibleDir(string $path, string $name): bool {
     && is_dir($path . DIRECTORY_SEPARATOR . $name);
 }
 
-function countGalleryImages(string $path): int {
-  $images = glob($path . '/*.{jpg,JPG,jpeg,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: [];
-  return count($images);
-}
+$usage = [];
+$storage = storageSummary(galleryUsage($imgRoot, $usage));
 
 function makeLabel(string $value): string {
   $label = str_replace(['-', '_'], ' ', $value);
@@ -47,7 +46,7 @@ function makeId(string $parent, string $child): string {
   return makeSlug($parent . '_' . $child);
 }
 
-function collectGalleryFolders(string $parentPath, string $parent, string $relative, array &$usedIds): array {
+function collectGalleryFolders(string $parentPath, string $parent, string $relative, array &$usedIds, array $usage): array {
   $items = [];
   $entries = scandir($parentPath) ?: [];
   natcasesort($entries);
@@ -57,8 +56,8 @@ function collectGalleryFolders(string $parentPath, string $parent, string $relat
     $childPath = $parentPath . DIRECTORY_SEPARATOR . $name;
     $childRelative = $relative !== '' ? $relative . '/' . $name : $name;
 
-    $imageCount = countGalleryImages($childPath);
-    $children = collectGalleryFolders($childPath, $parent, $childRelative, $usedIds);
+    $imageCount = $usage[$childPath]['count'];
+    $children = collectGalleryFolders($childPath, $parent, $childRelative, $usedIds, $usage);
     if ($imageCount === 0 && count($children) === 0) continue;
 
     $id = null;
@@ -77,6 +76,9 @@ function collectGalleryFolders(string $parentPath, string $parent, string $relat
       'id' => $id,
       'folder' => $parent . '/' . $childRelative,
       'title' => makeLabel($name),
+      'bytes' => $usage[$childPath]['bytes'],
+      'directBytes' => $usage[$childPath]['directBytes'],
+      'directCount' => $imageCount,
       'imageCount' => $imageCount > 0
         ? $imageCount
         : array_sum(array_column($children, 'imageCount')),
@@ -100,7 +102,7 @@ $usedIds = [];
 
 foreach ($parentDirs as $parent) {
   $parentPath = $imgRoot . DIRECTORY_SEPARATOR . $parent;
-  $parentImageCount = countGalleryImages($parentPath);
+  $parentImageCount = $usage[$parentPath]['count'];
   $parentHasImages = $parentImageCount > 0;
 
   $items = [];
@@ -119,12 +121,15 @@ foreach ($parentDirs as $parent) {
     }
   }
 
-  $items = collectGalleryFolders($parentPath, $parent, '', $usedIds);
+  $items = collectGalleryFolders($parentPath, $parent, '', $usedIds, $usage);
 
   if (!$parentHasImages && count($items) === 0) continue;
 
   $groups[] = [
     'group' => makeLabel($parent),
+    'bytes' => $usage[$parentPath]['bytes'],
+    'directBytes' => $usage[$parentPath]['directBytes'],
+    'directCount' => $parentImageCount,
     'id' => $directId,
     'folder' => $parentHasImages ? $parent : null,
     'parentFolder' => $parent,
@@ -137,4 +142,5 @@ foreach ($parentDirs as $parent) {
 
 echo json_encode([
   'groups' => array_values($groups),
+  'storage' => $storage,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

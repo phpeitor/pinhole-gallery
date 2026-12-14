@@ -6,7 +6,8 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📷</text></svg>" />
     <title>Media PHPeitor</title>
     <link rel='stylesheet' href='./css/99ba356167535216dbcfd9ccb95ed2b7.css?v=3.4' type='text/css' media='all' />
-    <link rel='stylesheet' href='./css/index.css?v=5.61' type='text/css' media='all' />
+    <link rel='stylesheet' href='./css/index.css?v=5.64' type='text/css' media='all' />
+    <link rel="stylesheet" href="./css/storage.css?v=1">
     <link rel="stylesheet" href="./css/alertify.min.css"/>
     <link rel="stylesheet" href="./css/alertify-default.min.css"/>
     <script type='text/javascript' src='./js/index.js?v=3.6'></script>
@@ -40,9 +41,10 @@
                         <li class="menu-item menu-item-type-post_type menu-item-object-page"><a
                                 href="#home">Inicio</a></li>
                         <li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children">
-                            <a href="#">Galeria</a>
+                            <a href="#">Galería</a>
                             <ul class="sub-menu"></ul>
                         </li>
+                        <li class="menu-item storage-menu"><a href="#" data-storage-open>Almacenamiento</a></li>
                         <li class="menu-item pinhole-upload-trigger" style="display:none">
                             <a href="javascript:void(0)">Subir</a>
                         </li>
@@ -90,9 +92,10 @@
                         <li class="menu-item menu-item-type-post_type menu-item-object-page"><a
                                 href="#home">Inicio</a></li>
                         <li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children">
-                            <a href="#">Galeria</a>
+                            <a href="#">Galería</a>
                             <ul class="sub-menu"></ul>
                         </li>
+                        <li class="menu-item storage-menu"><a href="#" data-storage-open>Almacenamiento</a></li>
                     </ul>
                     <div class="pinhole-site-branding">
                         <span class="site-title h1">
@@ -297,19 +300,6 @@
                 </div>
             </div>
         </div>
-        <div class="pswp-bottom-container ">
-            <div class="pswp-caption">
-            </div>
-            <span class="pswp-bottom-container-action" data-tooltip="Mostrar/Ocultar miniaturas"></span>
-            <div class="pswp-nav">
-                <a href="javascript: void(0);" class="pswp-arrow pswp-arrow-left"></a>
-                <div class="pswp-carousel"></div>
-                <a href="javascript: void(0);" class="pswp-arrow pswp-arrow-right"></a>
-            </div>
-            <div class="pswp-meta">
-                <div class="pswp-meta-items"></div>
-            </div>
-        </div>
     </div>
 
     <div id="switcher_link">
@@ -358,6 +348,24 @@
         <label class="show-rtl"><input type="checkbox" id="show-rtl"
                 data-url="./css/rtl.css">RTL (right to left) mode</label>
     </div>
+
+    <dialog id="storage-overview" aria-labelledby="overview-title">
+        <div class="storage-page">
+            <header class="storage-top">
+                <form method="dialog"><button class="storage-back" autofocus><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a la galería</button></form>
+                <button type="button" id="storage-refresh"><i class="fa fa-refresh" aria-hidden="true"></i> Actualizar</button>
+            </header>
+            <h2 id="overview-title">Almacenamiento</h2>
+            <div id="overview-body"></div>
+        </div>
+    </dialog>
+    <dialog id="storage-dashboard" aria-labelledby="storage-title">
+        <header>
+            <h2 id="storage-title">Almacenamiento</h2>
+            <form method="dialog"><button aria-label="Cerrar" autofocus>&times;</button></form>
+        </header>
+        <div id="storage-report" aria-live="polite"></div>
+    </dialog>
 
     <div id="upload-modal" class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
         <div class="upload-modal-content">
@@ -434,6 +442,7 @@
                         <div class="upload-hint" id="upload-limits">JPG, PNG, WebP</div>
                     </div>
                     <div id="upload-selection-feedback" role="status"></div>
+                    <div id="upload-capacity" role="status" hidden></div>
                     <div id="upload-preview" class="upload-preview"></div>
                     <button type="submit" id="btn-upload" class="upload-btn"><i class="fa fa-upload"></i> Subir</button>
                 </form>
@@ -458,7 +467,7 @@
     <script type='text/javascript' src='./js/3db7b96f0fed40b32895b2f114cc7756.js'></script>
     <script type='module' src='./js/script.js?v=1.4'></script>
     <script src='./js/gsap.min.js'></script>
-    <script type='text/javascript' src='./js/photo.js?v=6.37'></script>
+    <script type='text/javascript' src='./js/photo.js?v=6.39'></script>
     <script src="./js/alertify.min.js"></script>
 </body>
 </html>

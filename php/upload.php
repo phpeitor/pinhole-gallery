@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/storage.php';
 $appConfig = appConfig();
 
 startAppSession();
@@ -37,10 +38,11 @@ if ($folder === '' || str_contains($folder, '..')) {
   exit;
 }
 
+$quotaLock = lockGalleryStorage($imgRoot);
 $targetDir = $imgRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $folder);
 $targetReal = realpath($targetDir);
 
-if (!$targetReal || !str_starts_with($targetReal, $imgRoot)) {
+if (!$targetReal || !str_starts_with($targetReal, $imgRoot . DIRECTORY_SEPARATOR)) {
   http_response_code(403);
   echo json_encode(['ok' => false, 'error' => 'Carpeta no permitida']);
   exit;
@@ -50,6 +52,14 @@ if (!is_dir($targetReal)) {
   http_response_code(400);
   echo json_encode(['ok' => false, 'error' => 'La carpeta no existe']);
   exit;
+}
+
+foreach (explode(DIRECTORY_SEPARATOR, substr($targetReal, strlen($imgRoot) + 1)) as $part) {
+  if ($part === '' || $part[0] === '.') {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'Elige un álbum visible.']);
+    exit;
+  }
 }
 
 if (empty($_FILES['files'])) {
@@ -96,6 +106,7 @@ function uploadErrorMessage(int $code): string {
 if (!is_array($files['name'])) {
   $files = array_map(static fn($value) => [$value], $files);
 }
+$pending = [];
 for ($i = 0; $i < $fileCount; $i++) {
   if ($files['error'][$i] !== UPLOAD_ERR_OK) {
     $errors[] = $files['name'][$i] . ': ' . uploadErrorMessage((int)$files['error'][$i]);
@@ -118,6 +129,30 @@ for ($i = 0; $i < $fileCount; $i++) {
     $errors[] = $files['name'][$i] . ': Imagen dañada o formato incorrecto';
     continue;
   }
+  $pending[$i] = $dest;
+}
+
+$albums = [];
+$used = galleryUsage($imgRoot, $albums);
+$growth = 0;
+foreach ($pending as $i => $dest) {
+  if (is_link($dest)) storageUnavailable();
+  $previous = is_file($dest) ? @filesize($dest) : 0;
+  $size = @filesize($files['tmp_name'][$i]);
+  if ($previous === false || $size === false) storageUnavailable();
+  // No anticipar el espacio que liberaría una sustitución que podría fallar.
+  $growth += max(0, $size - $previous);
+}
+if ($used >= GALLERY_LIMIT_BYTES || $growth > GALLERY_LIMIT_BYTES - $used) {
+  http_response_code(413);
+  echo json_encode([
+    'ok' => false, 'code' => 'storage_limit', 'storage' => storageSummary($used),
+    'error' => 'La carga supera el límite compartido de 2 GB. Quita imágenes o libera espacio.',
+  ]);
+  exit;
+}
+
+foreach ($pending as $i => $dest) {
   if (move_uploaded_file($files['tmp_name'][$i], $dest)) {
     $savedIndices[] = $i;
     $uploaded++;

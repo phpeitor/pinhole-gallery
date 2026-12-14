@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/storage.php';
 startAppSession();
 header('Content-Type: application/json; charset=utf-8');
 
@@ -31,6 +32,7 @@ if (!$imgRoot || $parts === [] || in_array($action, ['inspect', 'delete'], true)
   exit;
 }
 
+if ($action === 'delete') $quotaLock = lockGalleryStorage($imgRoot);
 $walkPath = $imgRoot;
 foreach ($parts as $part) {
   if ($part === '' || $part === '.' || $part === '..' || $part[0] === '.') {
