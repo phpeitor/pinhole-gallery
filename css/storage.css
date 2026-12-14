@@ -1,4 +1,24 @@
 body.storage-open { overflow:hidden !important }
+.storage-loading:not([hidden]) {
+    display:grid;
+    place-items:center;
+    min-height:clamp(160px,45dvh,440px);
+}
+.storage-loading::before {
+    content:"";
+    width:44px;
+    aspect-ratio:1;
+    border:4px solid #c5a8ff30;
+    border-top-color:var(--pixitor-lilac,#c5a8ff);
+    border-right-color:#a77bea;
+    border-radius:50%;
+    animation:storage-spin .8s linear infinite;
+}
+@keyframes storage-spin { to { transform:rotate(1turn) } }
+#storage-refresh:disabled .fa-refresh { animation:storage-spin .8s linear infinite }
+@media (prefers-reduced-motion:reduce) {
+    .storage-loading::before, #storage-refresh:disabled .fa-refresh { animation:none }
+}
 #storage-overview {
     position:fixed; inset:0; margin:0; padding:0; border:0;
     width:100%; max-width:none; height:100dvh; max-height:none;

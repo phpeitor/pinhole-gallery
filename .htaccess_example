@@ -5,6 +5,7 @@ ErrorDocument 403 /403.html
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
+    RewriteRule ^\.env - [F,NC,L]
 
     # Bloquea listados de directorios sin impedir archivos reales.
     RewriteRule ^(css|js|php|resources|vendor)/?$ - [F,L]

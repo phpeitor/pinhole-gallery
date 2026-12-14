@@ -6,8 +6,8 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📷</text></svg>" />
     <title>Media PHPeitor</title>
     <link rel='stylesheet' href='./css/99ba356167535216dbcfd9ccb95ed2b7.css?v=3.4' type='text/css' media='all' />
-    <link rel='stylesheet' href='./css/index.css?v=5.64' type='text/css' media='all' />
-    <link rel="stylesheet" href="./css/storage.css?v=1">
+    <link rel='stylesheet' href='./css/index.css?v=5.65' type='text/css' media='all' />
+    <link rel="stylesheet" href="./css/storage.css?v=3">
     <link rel="stylesheet" href="./css/alertify.min.css"/>
     <link rel="stylesheet" href="./css/alertify-default.min.css"/>
     <script type='text/javascript' src='./js/index.js?v=3.6'></script>
@@ -135,16 +135,9 @@
                         <div class="lds-dual-ring"></div>
                     </div>
 
-                    <div class="pinhole-share">
-                        <div class="meks_ess pinhole-rectangle rectangle no-labels solid">
-                            <a href="#"
-                                class="meks_ess-item socicon-facebook"
-                                data-url="http://www.facebook.com/"><span>Facebook</span></a>
-                            <a href="#" class="meks_ess-item socicon-twitter"
-                                data-url="http://twitter.com/"><span>Twitter</span></a>
-                            <a href="#" class="meks_ess-item socicon-pinterest"
-                                data-url="http://pinterest.com/"><span>Pinterest</span></a>
-                        </div>
+                    <div class="pinhole-share" role="group" aria-labelledby="share-caption">
+                        <div id="share-caption"></div>
+                        <div class="meks_ess pinhole-rectangle rectangle no-labels solid"></div>
                     </div>
                 </div>
 
@@ -276,7 +269,7 @@
                 <div class="pswp__top-bar">
                     <div class="pswp__counter"></div>
                     <a class="pswp__button pswp__button--download" data-tooltip="Descargar imagen"></a>
-                    <button class="pswp__button pswp__button--share" data-tooltip="Compartir"></button>
+                    <button class="pswp__button pswp__button--share" aria-label="Compartir enlace del álbum" data-tooltip="Compartir enlace del álbum"></button>
                     <button class="pswp__button pswp__button--fs" data-tooltip="Pantalla completa"></button>
                     <button class="pswp__button pswp__button--zoom" data-tooltip="Zoom"></button>
                     <button class="pswp__button pswp__button--close" data-tooltip="Cerrar (Esc)">×</button>
@@ -356,6 +349,7 @@
                 <button type="button" id="storage-refresh"><i class="fa fa-refresh" aria-hidden="true"></i> Actualizar</button>
             </header>
             <h2 id="overview-title">Almacenamiento</h2>
+            <div class="storage-loading" role="status" aria-label="Actualizando almacenamiento" hidden></div>
             <div id="overview-body"></div>
         </div>
     </dialog>
@@ -467,7 +461,7 @@
     <script type='text/javascript' src='./js/3db7b96f0fed40b32895b2f114cc7756.js'></script>
     <script type='module' src='./js/script.js?v=1.4'></script>
     <script src='./js/gsap.min.js'></script>
-    <script type='text/javascript' src='./js/photo.js?v=6.39'></script>
+    <script type='text/javascript' src='./js/photo.js?v=6.42'></script>
     <script src="./js/alertify.min.js"></script>
 </body>
 </html>

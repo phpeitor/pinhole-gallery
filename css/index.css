@@ -1321,6 +1321,66 @@ body.theme-color-4 {
     z-index: 9998;
 }
 
+.pswp__button--share::before {
+  content: "\f1e0";
+  font: 20px FontAwesome;
+}
+
+.pswp__share-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 1600;
+  background: rgba(9, 7, 18, .5);
+}
+
+.pswp__share-modal--hidden { display: none; }
+
+.pswp__share-tooltip {
+  position: absolute;
+  top: 76px;
+  right: 16px;
+  width: min(258px, 90vw);
+  padding: 8px;
+  border: 1px solid #ffffff29;
+  border-radius: 16px;
+  background: #201c2c;
+  box-shadow: 0 12px 36px #0005;
+  font: 500 15px/1.4 "Segoe UI", sans-serif;
+}
+
+.pswp__share-tooltip::before {
+  content: "Compartir enlace del álbum";
+  display: block;
+  padding: 10px 14px;
+  color: #c5a8ff;
+  font-size: 13px;
+}
+
+.pswp__share-tooltip a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: white;
+}
+
+.pswp__share-tooltip a:is(:hover, :focus-visible) {
+  background: #ffffff15;
+  color: #dbcaff;
+}
+
+#share-caption {
+  margin: 0 auto 12px;
+  padding: 0 12px;
+  font: 500 14px/1.5 "Segoe UI", sans-serif;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pinhole-share a:focus-visible {
+  outline: 2px solid #a780ef;
+  outline-offset: 3px;
+}
+
 .pswp {
     position: fixed;
     z-index: 10000;
